@@ -7,5 +7,6 @@ team already uses, plus recovery of lost projects into Git.
 - Origin: idea 01 of the controls market research
   (JebadiahParillo/controls-opportunity-research, PR 1)
 - Workflow: ai-workflow's new-application track. Skills are vendored in
-  `.claude/skills/`. Brief: [docs/brief.md](docs/brief.md); next phase is
-  `/new-app architecture`.
+  `.claude/skills/`. Brief: [docs/brief.md](docs/brief.md); architecture:
+  [docs/architecture.md](docs/architecture.md), decisions in `docs/adr/`,
+  words in [GLOSSARY.md](GLOSSARY.md). Next phase is `/new-app repo`.
