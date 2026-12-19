@@ -4,6 +4,7 @@
 - MVP budget: up to 3 scopes (small batch, the plan's Bet 1); 2 sessions per scope
 - Circuit breaker: done means two real exports of one project, in each of TIA V20 Openness XML, PLCopen XML and L5X, give a PR comment that names every changed block, network or rung, and tag, with no false changes from reordering, timestamps or GUIDs; trips if the 3 scopes are spent, a scope is still uphill after 2 sessions, or the usage cap is hit
 - Lead times: none to build. TIA V21 Git export samples depend on test users; no date
+- Grilled: 2026-12-19 with Jeb (story, done check, closed source, personal)
 - Shaping: skipped. The plan already fixes the problem, the done check and the three scopes; Bet 1 is software only, one job, and reads documented text exports. Fast path fits: run architecture, repo setup and the scopes back to back
 
 ## Who and what job
@@ -12,11 +13,21 @@ A controls engineer at a small integrator or OEM machine builder whose team
 already keeps PLC projects in GitHub or GitLab. The one job: review a
 colleague's PLC change in the pull request, before it goes to a machine.
 
-Today Git shows them binary project files or exploded XML where the real
-change is buried in reordering and timestamps, so nobody reviews it. One
-CODESYS team gave up waiting for the vendor and built its own VS Code
-extension and CI (CODESYS Forge, 2026-06-11). Rockwell's own L5X explode CLI
-is known for false diffs and has no review layer.
+Jeb's own team saves Siemens project archives to a SharePoint page, with
+letters and numbers in the file name as the only version history. Nobody can
+see what changed between two of them without opening both in TIA Portal. He
+also inherits projects built for old systems that have to be read and
+understood before anyone can touch them.
+
+Where teams do use Git, it shows binary project files or exploded XML where
+the real change is buried in reordering and timestamps, so nobody reviews it.
+One CODESYS team built its own VS Code extension and CI because nothing
+existed (CODESYS Forge, 2026-06-11).
+
+Known gap: TIA archives are binary, so in the MVP someone exports Openness
+XML by hand before the diff can read them. Reading archives directly is the
+Windows export agent (Bet 2, scope 5); turning a folder of old archives into
+a Git history is the archaeology import (Bet 3, scope 8).
 
 ## Why build it
 
@@ -47,6 +58,8 @@ pilot. Kill: under 10 sign-ups and nobody tries it on their own project.
 - Data and accounts: reads the user's exports in their own repo and CI; PLC
   code never leaves their control. No API keys in the MVP. Only the CI
   token to post the PR comment.
+- Ownership: Jeb's personal project, not his employer's. Closed source for
+  the market test; the free CLI ships as a binary, not as public code.
 - Rules: read only, never touches a PLC. Siemens support is built and tested
   on TIA V20 Openness XML (Jeb's licence is V20 or older); V21 comes from
   test users' samples.
