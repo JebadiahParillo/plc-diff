@@ -1,5 +1,9 @@
 # CI image: ships the PyInstaller binary only, not the Python source (ADR 0001).
-FROM python:3.12-slim AS build
+# Build on the same Debian release as the final stage, so glibc matches.
+FROM python:3.12-slim-bookworm AS build
+# PyInstaller needs objdump on Linux.
+RUN apt-get update && apt-get install -y --no-install-recommends binutils \
+ && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
