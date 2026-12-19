@@ -1,14 +1,24 @@
 [project]
 name = "plc-diff"
 version = "0.1.0"
-description = "Add your description here"
+description = "Readable diffs of PLC programs for pull-request review"
 readme = "README.md"
-authors = [
-    { name = "Claude", email = "noreply@anthropic.com" }
-]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = ["defusedxml>=0.7.1"]
+
+[project.scripts]
+plc-diff = "plcdiff.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
 
 [build-system]
 requires = ["uv_build>=0.11.32,<0.12.0"]
 build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = ["plcmodel", "plcdiff"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
