@@ -126,7 +126,7 @@ Walking skeleton done check (phase 4), one command:
 plc-diff diff tests/fixtures/plcopen/sample-a tests/fixtures/plcopen/sample-b | diff - tests/golden/plcopen-a-b.md
 ```
 
-plus a PR on the private sample repo that gets the same Markdown as a comment
+plus a PR that edits `staging/` and gets the same Markdown as a comment
 from the container image. Bet 1 is done when the brief's circuit-breaker check
 passes on two real exports in each of the three formats.
 
@@ -162,8 +162,10 @@ passes on two real exports in each of the three formats.
 
 - **Where it runs:** on the user's machine (binary) and in the user's CI
   (container image). Nothing is hosted, so there is no staging server;
-  "staging" is the private sample repos on GitHub and GitLab, run against a
-  pre-release image tag.
+  "staging" is the `staging/` folder of this repo on GitHub (a GitLab
+  sample project comes with the GitLab host), run against the `:rc` image
+  tag. Changed 2026-12-23 from a separate sample repo: same-repo staging
+  needs no cross-repo access to a private package.
 - **CI of this repo:** GitHub Actions runs `scripts/check` on every PR. A
   version tag builds the three PyInstaller binaries and the container image,
   and pushes the image to ghcr.io.
