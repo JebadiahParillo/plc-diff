@@ -71,7 +71,7 @@ END_IF</xhtml:p>
         <resource name="Res0">
           <globalVars>
             <variable name="StartButton" address="%IX0.0"><type><BOOL/></type></variable>
-            <variable name="StopButton" address="%IX0.2"><type><BOOL/></type></variable>
+            <variable name="StopButton" address="%IX0.1"><type><BOOL/></type></variable>
           </globalVars>
           <task name="MainTask" interval="T#20ms" priority="1">
             <pouInstance name="MainInstance" typeName="Main"/>
