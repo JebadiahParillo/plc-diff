@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <project xmlns="http://www.plcopen.org/xml/tc6_0201" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-  <fileHeader companyName="Example" productName="CODESYS" productVersion="CODESYS V3.5 SP19" creationDateTime="2026-12-01T10:00:00.000"/>
-  <contentHeader name="Conveyor demo" modificationDateTime="2026-12-01T09:58:12.000">
+  <fileHeader productName="CODESYS" companyName="Example" productVersion="CODESYS V3.5 SP19" creationDateTime="2026-12-05T16:42:07.123"/>
+  <contentHeader name="Conveyor demo" modificationDateTime="2026-12-05T16:41:55.010">
     <coordinateInfo>
       <fbd><scaling x="1" y="1"/></fbd>
       <ld><scaling x="1" y="1"/></ld>
@@ -16,39 +16,13 @@
             <values>
               <value name="Stopped"/>
               <value name="Running"/>
+              <value name="Faulted"/>
             </values>
           </enum>
         </baseType>
       </dataType>
     </dataTypes>
     <pous>
-      <pou name="Conveyor" pouType="functionBlock">
-        <interface>
-          <inputVars>
-            <variable name="Start"><type><BOOL/></type></variable>
-            <variable name="Stop"><type><BOOL/></type></variable>
-          </inputVars>
-          <outputVars>
-            <variable name="Running"><type><BOOL/></type></variable>
-          </outputVars>
-          <localVars>
-            <variable name="Speed">
-              <type><INT/></type>
-              <initialValue><simpleValue value="100"/></initialValue>
-              <documentation><xhtml:p>Belt speed in percent</xhtml:p></documentation>
-            </variable>
-          </localVars>
-        </interface>
-        <body>
-          <ST>
-            <xhtml:p>IF Start AND NOT Stop THEN
-    Running := TRUE;
-ELSIF Stop THEN
-    Running := FALSE;
-END_IF</xhtml:p>
-          </ST>
-        </body>
-      </pou>
       <pou name="Main" pouType="program">
         <interface>
           <localVars>
@@ -61,6 +35,34 @@ END_IF</xhtml:p>
           </ST>
         </body>
       </pou>
+      <pou name="Conveyor" pouType="functionBlock">
+        <interface>
+          <inputVars>
+            <variable name="Stop"><type><BOOL/></type></variable>
+            <variable name="Start"><type><BOOL/></type></variable>
+          </inputVars>
+          <outputVars>
+            <variable name="Running"><type><BOOL/></type></variable>
+            <variable name="Fault"><type><BOOL/></type></variable>
+          </outputVars>
+          <localVars>
+            <variable name="Speed">
+              <type><INT/></type>
+              <initialValue><simpleValue value="80"/></initialValue>
+              <documentation><xhtml:p>Belt speed in percent</xhtml:p></documentation>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml:p>IF Start AND NOT Stop THEN
+    Running := Speed > 0;
+ELSIF Stop THEN
+    Running := FALSE;
+END_IF</xhtml:p>
+          </ST>
+        </body>
+      </pou>
     </pous>
   </types>
   <instances>
@@ -69,7 +71,7 @@ END_IF</xhtml:p>
         <resource name="Res0">
           <globalVars>
             <variable name="StartButton" address="%IX0.0"><type><BOOL/></type></variable>
-            <variable name="StopButton" address="%IX0.1"><type><BOOL/></type></variable>
+            <variable name="StopButton" address="%IX0.2"><type><BOOL/></type></variable>
           </globalVars>
           <task name="MainTask" interval="T#20ms" priority="1">
             <pouInstance name="MainInstance" typeName="Main"/>
