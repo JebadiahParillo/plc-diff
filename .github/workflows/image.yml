@@ -1,0 +1,36 @@
+name: image
+# Builds the CI image and pushes it to ghcr.io under this private repo.
+# The package stays private: making it public can't be undone and waits for
+# Jeb's yes (docs/architecture.md, Deploy).
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/jebadiahparillo/plc-diff
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - run: docker build -t "$IMAGE:${GITHUB_REF_NAME//\//-}" .
+      - name: Done check in the image
+        run: |
+          docker run --rm -v "$PWD/tests:/t:ro" "$IMAGE:${GITHUB_REF_NAME//\//-}" \
+            diff /t/fixtures/plcopen/sample-a /t/fixtures/plcopen/sample-b \
+            | diff - tests/golden/plcopen-a-b.md
+      - name: Push, and move :rc to a pre-release
+        run: |
+          tag="${GITHUB_REF_NAME//\//-}"
+          docker push "$IMAGE:$tag"
+          if [[ "$tag" == *-rc* ]]; then
+            docker tag "$IMAGE:$tag" "$IMAGE:rc"
+            docker push "$IMAGE:rc"
+          fi

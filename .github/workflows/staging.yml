@@ -1,0 +1,32 @@
+name: staging
+# Runs the pre-release image (:rc) the way a user's CI would, on PRs that
+# change the sample exports in staging/. It should leave one plc-diff
+# comment on the PR and update it on each push.
+on:
+  pull_request:
+    paths: ["staging/**"]
+
+permissions:
+  contents: read
+  packages: read
+  pull-requests: write
+
+jobs:
+  plc-diff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      # A public image would be `uses: docker://ghcr.io/...`; a private one
+      # is pulled before any login step runs, so staging uses docker run.
+      - name: plc-diff ci
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/w" -w /w \
+            -v "$GITHUB_EVENT_PATH:/event.json:ro" -e GITHUB_EVENT_PATH=/event.json \
+            -e GITHUB_REPOSITORY -e GITHUB_TOKEN \
+            ghcr.io/jebadiahparillo/plc-diff:rc ci --paths staging
