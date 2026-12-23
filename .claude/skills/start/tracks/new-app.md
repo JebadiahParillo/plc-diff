@@ -71,6 +71,9 @@ to type it in a fresh thread or session rather than running its steps here.
   remembers a skipped step. `/workflow-audit` lists each phase's evidence
   as done, missing or not yet due; run it when a phase starts and before
   ship.
+- **AI brain (optional).** If you keep one, start tracking the app once
+  the brief is merged, and offer a `checkpoint` as each phase's thread
+  ends ([Using an AI brain](https://jebadiahparillo.github.io/ai-workflow/docs/ai-brain/)).
 - **After ship,** this track is done. New work is a small feature, a big
   feature or a bug.
 
