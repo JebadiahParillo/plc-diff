@@ -41,3 +41,5 @@ whole modules; at most one subagent, for a noisy log or test sweep.
    that now guards it, and how to verify. Mark it fixed only after merge,
    with the user's OK.
 8. **Harden.** If this kind of bug could happen again elsewhere, `/harden`.
+9. **AI brain (optional).** If one tracks this project, offer a
+   `checkpoint` once the fix's PR is open or merged.

@@ -38,6 +38,9 @@ step ends in a file, so the next step starts in a
 - **Evidence.** The command and its output, not "all tests pass".
 - **Docs ship with the code.** A change to how it works updates its flow
   chart in the same PR, not "later".
+- **AI brain (optional).** If one tracks this project, offer a
+  `checkpoint` as each step's thread ends, so the next thread can resume
+  from the brain and the step's file ([Using an AI brain](https://jebadiahparillo.github.io/ai-workflow/docs/ai-brain/)).
 - **Stop at the baseline.** Compare with what users have today, not the
   ideal. Cut nice-to-haves.
 

@@ -28,6 +28,8 @@ plan mode), Sonnet once it builds. Sonnet alone if the change is obvious.
    docs step says how). Nothing to change? Say so in the PR.
 8. **Ship** with `/ship` (it checks the docs again).
 9. If anything went wrong twice, `/harden` it. No retro needed.
+10. **AI brain (optional).** If one tracks this project, offer a
+    `checkpoint` once the PR is open or merged.
 
 **Escalate** to [big-feature.md](big-feature.md) if, at step 4, the change
 touches more than one area, changes how something existing works, or is
