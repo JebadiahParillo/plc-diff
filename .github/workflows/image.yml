@@ -2,10 +2,16 @@ name: image
 # Builds the CI image and pushes it to ghcr.io under this private repo.
 # The package stays private: making it public can't be undone and waits for
 # Jeb's yes (docs/architecture.md, Deploy).
+# Run it by hand (Actions > image > Run workflow) to push :rc from main,
+# or push a v* tag. Cloud Claude sessions can't push tags, only dispatch.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Image tag to push
+        default: rc
 
 permissions:
   contents: read
@@ -20,17 +26,22 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-      - run: docker build -t "$IMAGE:${GITHUB_REF_NAME//\//-}" .
+      - run: docker build -t "$IMAGE:$TAG" .
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
       - name: Done check in the image
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          docker run --rm -v "$PWD/tests:/t:ro" "$IMAGE:${GITHUB_REF_NAME//\//-}" \
+          docker run --rm -v "$PWD/tests:/t:ro" "$IMAGE:$TAG" \
             diff /t/fixtures/plcopen/sample-a /t/fixtures/plcopen/sample-b \
             | diff - tests/golden/plcopen-a-b.md
-      - name: Push, and move :rc to a pre-release
+      - name: Push, and move :rc for a pre-release tag
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          tag="${GITHUB_REF_NAME//\//-}"
-          docker push "$IMAGE:$tag"
-          if [[ "$tag" == *-rc* ]]; then
-            docker tag "$IMAGE:$tag" "$IMAGE:rc"
+          docker push "$IMAGE:$TAG"
+          if [[ "$TAG" == v*-rc* ]]; then
+            docker tag "$IMAGE:$TAG" "$IMAGE:rc"
             docker push "$IMAGE:rc"
           fi

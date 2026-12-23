@@ -37,9 +37,9 @@ scripts/check --quick  # the tests only (the Stop hook runs this)
 
 Nothing is hosted. People run the binary; CI runs the container image built
 from `Dockerfile` (the PyInstaller binary only, no source). This repo's CI
-builds the image on every PR and runs the done check inside it. A `v*` tag
-pushes the image to ghcr.io as a private package; a `-rc` tag also moves
-`:rc`. Staging is the `staging/` folder: a PR that edits its sample exports
+builds the image on every PR and runs the done check inside it. Running the
+`image` workflow by hand pushes `:rc` to ghcr.io as a private package; a `v*`
+tag pushes that version (a `-rc` tag also moves `:rc`). Staging is the `staging/` folder: a PR that edits its sample exports
 runs `:rc` the way a user's CI would (see [staging/README.md](staging/README.md)).
 Making the image public or publishing binaries waits for Jeb's OK.
 
