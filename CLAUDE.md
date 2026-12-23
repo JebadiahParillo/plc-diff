@@ -1,0 +1,34 @@
+# plc-diff
+
+Readable diffs of PLC programs for PR review. Personal project of Jeb's,
+closed source. Brief: docs/brief.md; architecture: docs/architecture.md,
+ADRs in docs/adr/; words: GLOSSARY.md.
+
+# Commands
+- Check everything: scripts/check (fast: scripts/check --quick; the Stop hook runs that)
+- Run one test file: uv run pytest -q tests/test_plcopen_adapter.py
+- Install: uv sync (Python 3.12+, uv)
+- Try it: uv run plc-diff diff tests/fixtures/plcopen/sample-a tests/fixtures/plcopen/sample-b
+- Refresh a golden file after an intended output change: rerun that command
+  into tests/golden/plcopen-a-b.md and read the diff before committing.
+
+# Rules
+- Write the failing test first. Never delete, skip or weaken a test to make it pass.
+- Show the command you ran and its output before saying something works.
+- Use the simplest approach that passes the test; no unrequested abstractions.
+- Runtime dependencies: stdlib plus defusedxml only. Ask before adding one.
+
+# Gotchas
+- `plcmodel` must never import `plcdiff` (ADR 0002); tests/test_library_boundary.py fails if it does.
+- Adapters never drop content: anything not modelled goes to `Unmodelled`
+  (ADR 0003). Only true noise (timestamps, GUIDs/UIds, order, editor zoom) is removed.
+- `plc-diff diff` exits 1 when there are changes (like `diff`), 2 on errors.
+- Fixtures in tests/fixtures/plcopen are hand-written, not real exports.
+  Real V20 Openness, PLCopen and L5X exports come from Jeb.
+- The container image ships the PyInstaller binary only, never the source.
+
+# Decisions made outside the repo
+- Closed source for the market test; nothing goes public (ghcr.io package,
+  binaries, landing page) without Jeb's yes. A public ghcr.io package can't go private again.
+- Siemens work targets TIA V20 Openness XML (Jeb's licence); V21 samples come from test users.
+- Tracker: GitHub Issues on this repo (.claude/tracker.md).

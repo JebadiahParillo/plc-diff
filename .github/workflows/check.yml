@@ -1,0 +1,29 @@
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: scripts/check
+
+  image:
+    # Builds the CI image and runs the skeleton's done check inside it.
+    # Pushing to ghcr.io waits for a release job and Jeb's OK (docs/architecture.md, Deploy).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t plc-diff:pr .
+      - name: Done check in the image
+        run: |
+          docker run --rm -v "$PWD/tests:/t:ro" plc-diff:pr \
+            diff /t/fixtures/plcopen/sample-a /t/fixtures/plcopen/sample-b \
+            | diff - tests/golden/plcopen-a-b.md

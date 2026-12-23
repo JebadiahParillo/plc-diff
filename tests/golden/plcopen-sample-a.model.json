@@ -1,0 +1,133 @@
+{
+  "source_format": "PLCopen XML",
+  "source_version": "CODESYS V3.5 SP19",
+  "controllers": [
+    {
+      "name": "Config0/Res0",
+      "model": null,
+      "firmware": null,
+      "safety_signature": null
+    }
+  ],
+  "blocks": [
+    {
+      "kind": "FB",
+      "name": "Conveyor",
+      "language": "ST",
+      "number": null,
+      "interface": [
+        {
+          "scope": "inputVars",
+          "name": "Start",
+          "data_type": "BOOL",
+          "initial": null,
+          "address": null,
+          "comment": null,
+          "attributes": {}
+        },
+        {
+          "scope": "inputVars",
+          "name": "Stop",
+          "data_type": "BOOL",
+          "initial": null,
+          "address": null,
+          "comment": null,
+          "attributes": {}
+        },
+        {
+          "scope": "localVars",
+          "name": "Speed",
+          "data_type": "INT",
+          "initial": "100",
+          "address": null,
+          "comment": "Belt speed in percent",
+          "attributes": {}
+        },
+        {
+          "scope": "outputVars",
+          "name": "Running",
+          "data_type": "BOOL",
+          "initial": null,
+          "address": null,
+          "comment": null,
+          "attributes": {}
+        }
+      ],
+      "body": [
+        {
+          "index": 1,
+          "title": "",
+          "comment": "",
+          "text": "IF Start AND NOT Stop THEN\n    Running := TRUE;\nELSIF Stop THEN\n    Running := FALSE;\nEND_IF"
+        }
+      ],
+      "attributes": {},
+      "safety": false,
+      "container": ""
+    },
+    {
+      "kind": "PRG",
+      "name": "Main",
+      "language": "ST",
+      "number": null,
+      "interface": [
+        {
+          "scope": "localVars",
+          "name": "Belt1",
+          "data_type": "Conveyor",
+          "initial": null,
+          "address": null,
+          "comment": null,
+          "attributes": {}
+        }
+      ],
+      "body": [
+        {
+          "index": 1,
+          "title": "",
+          "comment": "",
+          "text": "Belt1(Start := StartButton, Stop := StopButton);"
+        }
+      ],
+      "attributes": {},
+      "safety": false,
+      "container": ""
+    }
+  ],
+  "tags": [
+    {
+      "scope": "Config0/Res0",
+      "name": "StartButton",
+      "data_type": "BOOL",
+      "initial": null,
+      "address": "%IX0.0",
+      "comment": null,
+      "attributes": {}
+    },
+    {
+      "scope": "Config0/Res0",
+      "name": "StopButton",
+      "data_type": "BOOL",
+      "initial": null,
+      "address": "%IX0.1",
+      "comment": null,
+      "attributes": {}
+    }
+  ],
+  "types": [],
+  "unmodelled": [
+    {
+      "path": "project.xml:contentHeader",
+      "text": "name=Conveyor demo"
+    },
+    {
+      "path": "project.xml:dataTypes[MotorState]",
+      "text": "<dataType name=\"MotorState\">\n  <baseType>\n    <enum>\n      <values>\n        <value name=\"Stopped\"/>\n        <value name=\"Running\"/>\n      </values>\n    </enum>\n  </baseType>\n</dataType>"
+    },
+    {
+      "path": "project.xml:resource[Config0/Res0]/task[MainTask]",
+      "text": "<task interval=\"T#20ms\" name=\"MainTask\" priority=\"1\">\n  <pouInstance name=\"MainInstance\" typeName=\"Main\"/>\n</task>"
+    }
+  ],
+  "skipped": []
+}
