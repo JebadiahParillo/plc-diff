@@ -10,8 +10,8 @@ QUICK=(
 )
 FULL=(
   "${QUICK[@]}"
-  # The walking skeleton's done check (docs/architecture.md).
-  "uv run --quiet plc-diff diff tests/fixtures/plcopen/sample-a tests/fixtures/plcopen/sample-b | diff - tests/golden/plcopen-a-b.md"
+  # The done check, one pair per format (docs/architecture.md).
+  "scripts/done-check uv run --quiet plc-diff"
 )
 
 steps=("${FULL[@]}")

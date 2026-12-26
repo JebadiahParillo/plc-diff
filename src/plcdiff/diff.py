@@ -4,13 +4,15 @@ from collections import Counter
 from dataclasses import dataclass, field, replace
 from difflib import SequenceMatcher, ndiff
 
-from plcmodel import Program
+from plcmodel import Block, Program, Tag
 
-TAG_FIELDS = ("data_type", "initial", "address", "comment", "attributes")
+TAG_FIELDS = ("data_type", "initial", "address", "comment", "attributes", "value")
 BLOCK_FIELDS = ("kind", "number", "language", "safety", "attributes")
 CONTROLLER_FIELDS = ("model", "firmware", "safety_signature", "attributes")
-# Attribute names that hold a vendor's safety checksum.
-SIGNATURE = "signature"
+# Controller attributes with one of these in the name are about safety.
+SAFETY_WORDS = ("signature", "safety")
+# The tag field that an online controller changes by itself.
+VALUE = "value"
 
 
 @dataclass
@@ -24,6 +26,11 @@ class Change:
     flag: str | None = None  # safety | firmware | unmodelled: list first
     # Copies of this change in blocks that use the type it was made in.
     repeats: int = 0
+
+    @property
+    def running(self) -> bool:
+        """Only what a tag held at export time differs, not the program."""
+        return self.field == VALUE
 
 
 @dataclass
@@ -69,6 +76,14 @@ def _fields(changes, group, path, a, b, names, flag=None):
                                           before.get(key), after.get(key), flag_of(key)))
         else:
             changes.append(Change("changed", group, path, name, before, after, flag_of(name)))
+
+
+def _tag_fields(changes, group, path, a, b, flag):
+    _fields(changes, group, path, a, b, TAG_FIELDS, lambda name: None if name == VALUE else flag)
+
+
+def _tag_flag(t):
+    return "safety" if t.safety else None
 
 
 def _tag_path(t, prefix=""):
@@ -173,8 +188,9 @@ def _compare_block(changes, a, b):
     _fields(changes, "block", path, a, b, BLOCK_FIELDS, flag)
     members: list[Change] = []
     _keyed(members, "block", a.interface, b.interface, lambda t: _tag_path(t, path + "/"),
-           lambda x, y: _fields(members, "block", _tag_path(y, path + "/"), x, y, TAG_FIELDS, flag),
-           flag=flag)
+           lambda x, y: _tag_fields(members, "block", _tag_path(y, path + "/"), x, y,
+                                    flag or _tag_flag(x) or _tag_flag(y)),
+           flag=lambda t: flag or _tag_flag(t))
     if a.declaration and b.declaration and a.declaration != b.declaration:
         # The source text shows member changes too, and comments besides.
         changes.append(Change("changed", "block", path, "declaration",
@@ -266,6 +282,35 @@ def _fold_copies(changes, old, new):
     return kept
 
 
+def _fold_dependencies(changes, copies):
+    """An export of one Rockwell component carries every type and AOI it uses.
+    Fold a change in such a copy into the same change elsewhere."""
+    def original(path):
+        return next((path[len(c) + 1:] for c in copies if path.startswith(f"{c}/")), None)
+
+    def content(item):
+        if isinstance(item, Block):
+            return replace(item, container="")
+        return replace(item, scope="") if isinstance(item, Tag) else item
+
+    def key(change, path):
+        return path, change.kind, change.field, repr(content(change.before)), repr(content(change.after))
+
+    if not copies:
+        return changes
+    first = {key(c, c.path): c for c in changes if original(c.path) is None}
+    kept = []
+    for change in changes:
+        path = original(change.path)
+        if path is None:
+            kept.append(change)
+        elif first.setdefault(key(change, path), change) is change:
+            kept.append(change)
+        else:
+            first[key(change, path)].repeats += 1
+    return kept
+
+
 def diff(old: Program, new: Program) -> ChangeSet:
     changes: list[Change] = []
 
@@ -281,7 +326,7 @@ def diff(old: Program, new: Program) -> ChangeSet:
     _keyed(changes, "controller", old.controllers, new.controllers, lambda c: c.name,
            lambda a, b: _fields(changes, "controller", a.name, a, b, CONTROLLER_FIELDS,
                                 flag=lambda n: "firmware" if n == "firmware" else
-                                "safety" if SIGNATURE in n.lower() else None))
+                                "safety" if any(w in n.lower() for w in SAFETY_WORDS) else None))
 
     moved_types = _match_moved(changes, old.types, new.types)
     moved_blocks = _match_moved(changes, old.blocks, new.blocks)
@@ -291,6 +336,7 @@ def diff(old: Program, new: Program) -> ChangeSet:
     changes = _fold_copies(changes, moved_types + moved_blocks, new.types + new.blocks)
 
     _keyed(changes, "tag", old.tags, new.tags, _tag_path,
-           lambda a, b: _fields(changes, "tag", _tag_path(b), a, b, TAG_FIELDS))
+           lambda a, b: _tag_fields(changes, "tag", _tag_path(b), a, b, _tag_flag(a) or _tag_flag(b)),
+           flag=_tag_flag)
 
-    return ChangeSet(old, new, changes)
+    return ChangeSet(old, new, _fold_dependencies(changes, {*old.copies, *new.copies}))

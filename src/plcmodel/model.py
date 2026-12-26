@@ -19,6 +19,10 @@ class Tag:
     # (type name, path in it) when this is part of the expanded copy of a
     # UDT or FB that an export writes into everything using that type.
     from_type: tuple[str, str] | None = None
+    # What it held when the export was made (Rockwell). Not a start value: a
+    # running controller changes it without anyone editing the program.
+    value: str | None = None
+    safety: bool = False
 
     @property
     def key(self):
@@ -93,6 +97,9 @@ class Program:
     types: list[Block] = field(default_factory=list)
     unmodelled: list[Unmodelled] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
+    # Containers holding copies of types and blocks that came along with an
+    # export of something using them (Rockwell); not the originals.
+    copies: list[str] = field(default_factory=list)
 
 
 def _number_repeats(items, attr):

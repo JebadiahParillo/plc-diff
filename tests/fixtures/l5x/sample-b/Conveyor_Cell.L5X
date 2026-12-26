@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<RSLogix5000Content SchemaRevision="1.0" SoftwareRevision="35.01" TargetName="Conveyor_Cell" TargetType="Controller" ContainsContext="false" ExportDate="Fri Dec 11 16:40:03 2026" ExportOptions="NoRawData L5KData DecoratedData ForceProtectedEncoding AllProjDocTrans">
+<Controller Use="Target" Name="Conveyor_Cell" ProcessorType="1756-L83ES" MajorRev="35" MinorRev="13" ProjectCreationDate="Tue Sep 01 08:00:00 2026" LastModifiedDate="Fri Dec 11 16:39:50 2026" SFCExecutionControl="CurrentActive" CommPath="AB_ETHIP-1\192.0.2.10\Backplane\0">
+<RedundancyInfo Enabled="false" KeepTestEditsOnSwitchOver="false"/>
+<SafetyInfo SafetySignature="5E6F7081 - 12/11/2026, 04:02:55.120 PM" SafetyLocked="true" SignatureRunModeProtect="false" ConfigureSafetyIOAlways="false" SafetyUnlockPassword="c2VjcmV0LWE=">
+<SafetyTagMap>Reset_PB=S_Reset, Conv_Run=S_Conv_Run</SafetyTagMap>
+</SafetyInfo>
+<DataTypes>
+<DataType Name="UDT_Belt" Family="NoFamily" Class="User">
+<Description><![CDATA[One belt section]]></Description>
+<Members>
+<Member Name="ZZZZZZZZZZUDT_Belt0" DataType="SINT" Dimension="0" Radix="Decimal" Hidden="true" ExternalAccess="Read/Write"/>
+<Member Name="Running" DataType="BIT" Dimension="0" Radix="Decimal" Hidden="false" Target="ZZZZZZZZZZUDT_Belt0" BitNumber="0" ExternalAccess="Read/Write"/>
+<Member Name="Jammed" DataType="BIT" Dimension="0" Radix="Decimal" Hidden="false" Target="ZZZZZZZZZZUDT_Belt0" BitNumber="1" ExternalAccess="Read/Write"/>
+<Member Name="Speed" DataType="REAL" Dimension="0" Radix="Float" Hidden="false" ExternalAccess="Read/Write">
+<Description><![CDATA[m/s]]></Description>
+</Member>
+<Member Name="Trips" DataType="DINT" Dimension="4" Radix="Decimal" Hidden="false" ExternalAccess="Read/Write"/>
+</Members>
+</DataType>
+</DataTypes>
+<Modules>
+<Module Name="Local" CatalogNumber="1756-L83ES" Vendor="1" ProductType="14" ProductCode="215" Major="35" Minor="11" ParentModule="Local" ParentModPortId="1" Inhibited="false" MajorFault="true">
+<EKey State="ExactMatch"/>
+<Ports><Port Id="1" Address="0" Type="ICP" Upstream="false"><Bus Size="10"/></Port></Ports>
+</Module>
+<Module Name="Belt_VFD" CatalogNumber="25B-D010N104" Vendor="1" ProductType="150" ProductCode="9" Major="5" Minor="1" ParentModule="Local" ParentModPortId="2" Inhibited="false" MajorFault="false">
+<EKey State="CompatibleModule"/>
+<Ports><Port Id="2" Address="192.0.2.22" Type="Ethernet" Upstream="true"/></Ports>
+<Communications CommMethod="536870913">
+<Connections><Connection Name="Parameters via Datalinks" RPI="20000" Type="Output">
+<InputTag ExternalAccess="Read/Write"><Data Format="Decorated"><Structure DataType="AB:PowerFlex525V:I:0"><DataValueMember Name="OutputFreq" DataType="INT" Radix="Decimal" Value="4200"/></Structure></Data></InputTag>
+</Connection></Connections>
+</Communications>
+</Module>
+</Modules>
+<AddOnInstructionDefinitions>
+<AddOnInstructionDefinition Name="Belt_Ctrl" Revision="1.2" Vendor="Example" ExecutePrescan="false" ExecutePostscan="false" ExecuteEnableInFalse="false" CreatedDate="2026-09-02T07:00:00.000Z" CreatedBy="CELL\eng" EditedDate="2026-12-11T15:00:00.000Z" EditedBy="CELL\eng" SoftwareRevision="v35.01">
+<Description><![CDATA[Start, stop and jam logic for one belt]]></Description>
+<Parameters>
+<Parameter Name="EnableIn" TagType="Base" DataType="BOOL" Usage="Input" Radix="Decimal" Required="false" Visible="false" ExternalAccess="Read Only"/>
+<Parameter Name="EnableOut" TagType="Base" DataType="BOOL" Usage="Output" Radix="Decimal" Required="false" Visible="false" ExternalAccess="Read Only"/>
+<Parameter Name="Start" TagType="Base" DataType="BOOL" Usage="Input" Radix="Decimal" Required="true" Visible="true" ExternalAccess="Read/Write"><DefaultData Format="L5K"><![CDATA[0]]></DefaultData><DefaultData Format="Decorated"><DataValue DataType="BOOL" Radix="Decimal" Value="0"/></DefaultData></Parameter>
+<Parameter Name="JamTime" TagType="Base" DataType="DINT" Usage="Input" Radix="Decimal" Required="false" Visible="true" ExternalAccess="Read/Write"><DefaultData Format="L5K"><![CDATA[2000]]></DefaultData><DefaultData Format="Decorated"><DataValue DataType="DINT" Radix="Decimal" Value="2000"/></DefaultData></Parameter>
+</Parameters>
+<LocalTags>
+<LocalTag Name="JamTmr" DataType="TIMER" ExternalAccess="None"/>
+</LocalTags>
+<Routines>
+<Routine Name="Logic" Type="RLL"><RLLContent>
+<Rung Number="0" Type="N"><Text><![CDATA[XIC(Start)MOV(JamTime,JamTmr.PRE)TON(JamTmr,?,?);]]></Text></Rung>
+</RLLContent></Routine>
+</Routines>
+<Dependencies><Dependency Type="DataType" Name="UDT_Belt"/></Dependencies>
+</AddOnInstructionDefinition>
+</AddOnInstructionDefinitions>
+<Tags>
+<Tag Name="Belt1" TagType="Base" DataType="UDT_Belt" Constant="false" ExternalAccess="Read/Write">
+<Comments><Comment Operand=".SPEED"><![CDATA[Measured at the tail]]></Comment></Comments>
+<Data Format="L5K"><![CDATA[[0,1.20000005e+000,[0,0,0,0]]]]></Data>
+<Data Format="Decorated"><Structure DataType="UDT_Belt"><DataValueMember Name="Jammed" DataType="BOOL" Value="0"/><DataValueMember Name="Speed" DataType="REAL" Radix="Float" Value="1.2"/><ArrayMember Name="Trips" DataType="DINT" Dimensions="4" Radix="Decimal"><Element Index="[0]" Value="0"/><Element Index="[1]" Value="0"/><Element Index="[2]" Value="0"/><Element Index="[3]" Value="0"/></ArrayMember></Structure></Data>
+</Tag>
+<Tag Name="Conv_Run" TagType="Base" DataType="BOOL" Radix="Decimal" Constant="false" ExternalAccess="Read/Write"><Description><![CDATA[Conveyor run command]]></Description><Data Format="Decorated"><DataValue DataType="BOOL" Radix="Decimal" Value="0"/></Data></Tag>
+<Tag Name="Jam_Eye" TagType="Alias" Radix="Decimal" AliasFor="Local:1:I.Data.4" ExternalAccess="Read/Write"/>
+<Tag Name="Max_Speed" TagType="Base" DataType="REAL" Radix="Float" Constant="true" ExternalAccess="Read Only"><Data Format="Decorated"><DataValue DataType="REAL" Radix="Float" Value="1.8"/></Data></Tag>
+<Tag Name="S_EStop_OK" TagType="Base" DataType="BOOL" Radix="Decimal" Class="Safety" Constant="false" ExternalAccess="Read Only"><Data Format="Decorated"><DataValue DataType="BOOL" Radix="Decimal" Value="1"/></Data></Tag>
+</Tags>
+<Programs>
+<Program Name="MainProgram" TestEdits="false" MainRoutineName="Main" Disabled="false" UseAsFolder="false">
+<Tags>
+<Tag Name="Jam_Timer" TagType="Base" DataType="TIMER" Constant="false" ExternalAccess="Read/Write"><Data Format="Decorated"><Structure DataType="TIMER"><DataValueMember Name="PRE" DataType="DINT" Radix="Decimal" Value="3000"/><DataValueMember Name="ACC" DataType="DINT" Radix="Decimal" Value="2210"/></Structure></Data></Tag>
+</Tags>
+<Routines>
+<Routine Name="Main" Type="RLL"><RLLContent>
+<Rung Number="0" Type="N"><Comment><![CDATA[Run seal-in, permissive from the safety task]]></Comment><Text><![CDATA[XIC(S_EStop_OK)XIO(Jam_Fault)[XIC(Conv_Start) ,XIC(Conv_Run) ,XIC(Jog) ]XIC(Conv_Stop)OTE(Conv_Run);]]></Text></Rung>
+<Rung Number="1" Type="N"><Text><![CDATA[XIC(Fault_Reset)XIO(Jam_Eye)OTU(Jam_Fault);]]></Text></Rung>
+<Rung Number="2" Type="N"><Comment><![CDATA[Jam: eye blocked while running]]></Comment><Text><![CDATA[XIC(Conv_Run)XIC(Jam_Eye)TON(Jam_Timer,?,?);]]></Text></Rung>
+<Rung Number="3" Type="N"><Text><![CDATA[XIC(Jam_Timer.DN)OTL(Jam_Fault);]]></Text></Rung>
+</RLLContent></Routine>
+<Routine Name="Scale" Type="ST"><STContent>
+<Line Number="0"><![CDATA[// Speed from the drive]]></Line>
+<Line Number="1"><![CDATA[IF Conv_Run THEN]]></Line>
+<Line Number="2"><![CDATA[    Belt1.Speed := Raw * 0.02;]]></Line>
+<Line Number="3"><![CDATA[END_IF;]]></Line>
+</STContent></Routine>
+<Routine Name="Filter" Type="FBD"><FBDContent SheetSize="Letter - 8.5 x 11 in" SheetOrientation="Landscape">
+<Sheet Number="1">
+<Description><![CDATA[Smooth the speed]]></Description>
+<IRef ID="0" X="60" Y="100" Operand="Belt1.Speed" HideDesc="false"/>
+<IRef ID="1" X="60" Y="200" Operand="Conv_Run" HideDesc="false"/>
+<ORef ID="2" X="600" Y="100" Operand="Speed_Filtered" HideDesc="false"/>
+<Block Type="LPF" ID="3" X="340" Y="80" Operand="LPF_02" VisiblePins="In Out" HideDesc="false"/>
+<Function Type="BNOT__F" ID="4" X="200" Y="200"/>
+<Wire FromID="0" ToID="3" ToParam="In"/>
+<Wire FromID="1" ToID="4" ToParam="In"/>
+<Wire FromID="3" FromParam="Out" ToID="2"/>
+<Wire FromID="4" FromParam="Out" ToID="3" ToParam="Initialize"/>
+</Sheet></FBDContent></Routine>
+<Routine Name="Sequence" Type="SFC"><SFCContent SheetSize="Letter - 8.5 x 11 in" SheetOrientation="Landscape" StepName="Step" TransitionName="Tran" ActionName="Action" StopName="Stop">
+<Step ID="0" X="200" Y="100" Operand="Idle" HideDesc="false" DescX="240" DescY="80" DescWidth="0" InitialStep="true" PresetUsesExpr="false" LimitHighUsesExpr="false" LimitLowUsesExpr="false" ShowActions="true"/>
+<Step ID="1" X="200" Y="300" Operand="Running" HideDesc="false" DescX="240" DescY="280" DescWidth="0" InitialStep="false" PresetUsesExpr="false" LimitHighUsesExpr="false" LimitLowUsesExpr="false" ShowActions="true">
+<Action ID="2" Operand="Action_000" Qualifier="NonStored" IsBoolean="false" PresetUsesExpr="false"><Body><STContent><Line Number="0"><![CDATA[Conv_Start := 1;]]></Line></STContent></Body></Action>
+</Step>
+<Transition ID="3" X="200" Y="200" Operand="Go" HideDesc="false" DescX="260" DescY="180" DescWidth="0"><Condition><STContent><Line Number="0"><![CDATA[Belt1.Speed < 0.2]]></Line></STContent></Condition></Transition>
+<DirectedLink FromID="0" ToID="3" Show="true"/>
+<DirectedLink FromID="3" ToID="1" Show="true"/>
+</SFCContent></Routine>
+</Routines>
+</Program>
+<Program Name="SafetyProgram" TestEdits="false" MainRoutineName="SafetyMain" Disabled="false" Class="Safety" UseAsFolder="false">
+<Tags/>
+<Routines>
+<Routine Name="SafetyMain" Type="RLL"><RLLContent>
+<Rung Number="0" Type="N"><Text><![CDATA[DCS(EStop_DCS,EMERGENCY STOP,EQUIVALENT - ACTIVE HIGH,1000,MANUAL,MANUAL,DI:I.Pt00Data,DI:I.Pt01Data,DI:I.InputStatus,S_Reset)OTE(S_EStop_OK);]]></Text></Rung>
+</RLLContent></Routine>
+</Routines>
+</Program>
+</Programs>
+<Tasks>
+<Task Name="MainTask" Type="CONTINUOUS" Priority="10" Watchdog="500" DisableUpdateOutputs="false" InhibitTask="false"><ScheduledPrograms><ScheduledProgram Name="MainProgram"/></ScheduledPrograms></Task>
+<Task Name="SafetyTask" Type="PERIODIC" Rate="10" Priority="1" Watchdog="10" DisableUpdateOutputs="false" InhibitTask="false" Class="Safety"><ScheduledPrograms><ScheduledProgram Name="SafetyProgram"/></ScheduledPrograms></Task>
+</Tasks>
+<CST MasterID="0"/>
+<Trends><Trend Name="Speed" SamplePeriod="10"><Pens><Pen Name="Belt1.Speed" Color="16#00ff_0000"/></Pens></Trend></Trends>
+</Controller>
+</RSLogix5000Content>

@@ -81,6 +81,7 @@ def load(paths) -> Program:
         program.tags += part.tags
         program.types += part.types
         program.unmodelled += part.unmodelled
+        program.copies += part.copies
     program.source_format = ", ".join(sorted(formats))
     program.source_version = ", ".join(sorted(v for v in versions if v))
     _separate(program, files)

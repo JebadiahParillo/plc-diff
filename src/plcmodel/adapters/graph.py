@@ -37,6 +37,7 @@ class Node:
     not      inverts `in`
     compare  passes `pre` on when `in1 <text> in2`
     assign   writes `in` to `text` with operator `op`, passes `in` on
+    call     a box without memory: `text` is its name, its result the value
     box      anything else; `text` is its name (instance or instruction)
     """
     id: str
@@ -53,7 +54,9 @@ class Node:
 
 
 TRUE = "TRUE"
-PURE = {"contact", "gate", "not", "compare"}
+PURE = {"contact", "gate", "not", "compare", "call"}
+# Outputs of a call that need no name: its result.
+RESULT = {"", "Out", "Dest"}
 
 
 def natural(s: str):
@@ -144,8 +147,12 @@ class _Writer:
                 text, _ = self.pure(node)
                 name = self.names[node.id] = f"w{len(self.names) + 1}"
                 self.lines.append(f"{name} := {text}")
-            return self.names[node.id], "atom"
-        return self.pure(node)
+            text, level = self.names[node.id], "atom"
+        else:
+            text, level = self.pure(node)
+        if node.kind == "call" and src.pin not in RESULT:
+            text = f"{text}.{src.pin}"
+        return text, level
 
     def trivial(self, node: Node) -> bool:
         """A plain contact on the rail reads better repeated than named."""
@@ -175,6 +182,10 @@ class _Writer:
             text = f"({_wrap(*a)} {node.text} {_wrap(*b)}{extra})"
             pre = [self.pin(node, "pre")] if "pre" in node.pins else []
             return self.series(pre, (text, "atom"))
+        if node.kind == "call":
+            args = [f"{p} := {self.pin(node, p)[0]}" for p in sorted(node.pins, key=_pin_order)]
+            extra = f"{{{', '.join(node.extra)}}}" if node.extra else ""
+            return f"{node.text}{extra}({', '.join(args)})", "atom"
         pins = sorted(node.pins, key=_pin_order)
         return _join(node.text, [self.pin(node, p) for p in pins])
 

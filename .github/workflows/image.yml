@@ -32,10 +32,7 @@ jobs:
       - name: Done check in the image
         env:
           TAG: ${{ inputs.tag || github.ref_name }}
-        run: |
-          docker run --rm -v "$PWD/tests:/t:ro" "$IMAGE:$TAG" \
-            diff /t/fixtures/plcopen/sample-a /t/fixtures/plcopen/sample-b \
-            | diff - tests/golden/plcopen-a-b.md
+        run: scripts/done-check docker run --rm -v "$PWD:/w:ro" -w /w "$IMAGE:$TAG"
       - name: Push, and move :rc for a pre-release tag
         env:
           TAG: ${{ inputs.tag || github.ref_name }}

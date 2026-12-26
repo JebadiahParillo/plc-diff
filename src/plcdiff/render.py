@@ -48,7 +48,8 @@ def _describe(item) -> str:
     """One line for an added or removed item."""
     if hasattr(item, "data_type"):
         extra = "".join(f", {k} {v}" for k, v in
-                        (("initial", item.initial), ("address", item.address)) if v)
+                        (("initial", item.initial), ("address", item.address), ("value", item.value))
+                        if v and "\n" not in v)
         return f"{_code(item.data_type)}{extra}"
     if hasattr(item, "language") and hasattr(item, "body"):
         size = f", {len(item.body)} networks" if len(item.body) > 1 else ""
@@ -114,13 +115,19 @@ def _sources(cs: ChangeSet) -> str:
             + f" · {len(skipped)} files skipped as unrecognised{names}")
 
 
+def _count(n: int, noun: str) -> str:
+    return f"{n} {noun}{'' if n == 1 else 's'}"
+
+
 def _render(cs: ChangeSet, detail) -> str:
     lines = ["## PLC diff", "", _sources(cs), ""]
     ordered = cs.ordered()
     if not ordered:
         lines.append("No PLC program changes.")
         return "\n".join(lines) + "\n"
-    lines.append(f"**{len(ordered)} change{'s' if len(ordered) > 1 else ''}**")
+    program = sum(not c.running for c in ordered)
+    lines.append(f"**{_count(program, 'change')}**" if program else
+                 "No PLC program changes, only tag values.")
     if detail != FULL:
         lines += ["", "Too long to show in full here: "
                   + ("contents of added and removed blocks are" if detail == NO_NEW_BODIES else
@@ -131,11 +138,20 @@ def _render(cs: ChangeSet, detail) -> str:
         for c in flagged:
             lines += _change(c, detail)
     for group, title in TITLES.items():
-        items = [c for c in ordered if c.group == group and not c.flag]
+        items = [c for c in ordered if c.group == group and not c.flag and not c.running]
         if items:
             lines += ["", f"### {title}", ""]
             for c in items:
                 lines += _change(c, detail)
+    values = [c for c in ordered if c.running]
+    if values:
+        lines += ["", "### Tag values", "",
+                  "What these tags held when the export was made. A running controller changes "
+                  "them by itself, so check only the setpoints.", "",
+                  f"<details><summary>{_count(len(values), 'value')}</summary>", ""]
+        for c in values:
+            lines += _change(c, detail)
+        lines += ["", "</details>"]
     return "\n".join(lines) + "\n"
 
 
