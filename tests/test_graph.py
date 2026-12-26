@@ -74,3 +74,13 @@ def test_unconnected_parts_are_still_written():
 def test_drawings_that_make_no_sense_are_refused(nodes):
     with pytest.raises(Unsupported):
         rung(*nodes)
+
+
+def test_without_a_rail_the_wires_give_the_order_not_the_parts():
+    def text(parts, branch):
+        nodes = [Node("a", "operand", "#a"), Node("b", "operand", "#b"),
+                 Node("g", "gate", "AND", pins={"in1": [Src("a")], "in2": [Src("b")]}),
+                 *(Node(p, "box", p, pins={"en": [Src("g", "out")]}) for p in parts)]
+        return to_text(nodes, {"g": branch, "a": ["g"], "b": ["g"]})
+    assert text(["m1", "m2"], ["m1", "m2"]) == text(["m2", "m1"], ["m1", "m2"])
+    assert text(["m1", "m2"], ["m1", "m2"]) != text(["m1", "m2"], ["m2", "m1"])

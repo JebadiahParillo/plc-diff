@@ -165,6 +165,8 @@ passes on two real exports in each of the three formats.
   and passes. On any other PR a refused comment fails the job.
 - **Program text in the job log.** On GitHub a line like `::error::` in a log
   is a command, so the diff is printed between `::stop-commands::` markers.
+- **A mistyped `--paths`** would pass for ever as "no changes", so a path that
+  matches nothing in the repo fails the job.
 - **Passwords.** L5X carries the encrypted safety lock password; only a short
   hash of it is ever shown.
 - Nothing here spends money or writes to a PLC.

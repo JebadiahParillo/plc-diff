@@ -8,9 +8,7 @@ from plcdiff.render import render
 
 
 def _diff(args) -> int:
-    old = plcmodel.load([args.old])
-    new = plcmodel.load([args.new])
-    changes = diff(old, new)
+    changes = diff(*plcmodel.load_pair([args.old], [args.new]))
     sys.stdout.write(render(changes))
     return 1 if changes.changes else 0
 

@@ -37,6 +37,7 @@ class Node:
     not      inverts `in`
     compare  passes `pre` on when `in1 <text> in2`
     assign   writes `in` to `text` with operator `op`, passes `in` on
+    label    a jump target, written where it stands in the order of the nodes
     call     a box without memory: `text` is its name, its result the value
     box      anything else; `text` is its name (instance or instruction)
     """
@@ -88,6 +89,7 @@ class _Writer:
         if len(self.nodes) != len(nodes):
             raise Unsupported("two parts share an id")
         self.order = nodes
+        self.branches = branches
         self.lines: list[str] = []
         self.done: set[str] = set()
         self.active: set[str] = set()  # being written now: catches loops
@@ -215,6 +217,8 @@ class _Writer:
         self.done.add(node.id)
         if node.kind == "operand":
             self.lines.append(f"(not connected) {node.text}")
+        elif node.kind == "label":
+            self.lines.append(node.text)
         elif node.kind == "assign":
             extra = f" {{{', '.join(node.extra)}}}" if node.extra else ""
             self.lines.append(f"{node.text} {node.op} {self.pin(node, 'in')[0]}{extra}")
@@ -240,18 +244,25 @@ class _Writer:
         # Follow the power rail first (drawing order, whatever the ids are),
         # then whatever isn't reached from it, in the order it was given.
         visit, seen = [], set()
-        stack = [n.id for n in reversed(self.order) if n.kind == "rail"]
+        roots = [n.id for n in self.order if n.kind == "rail"]
+        if self.branches:  # the wires give the order; start from the values read
+            loose = [n for n in self.order if n.kind != "rail" and not any(n.pins.values())]
+            roots += [n.id for n in sorted(loose, key=lambda n: (n.kind != "operand", n.text, n.title))]
+        stack = roots[::-1]
         while stack:
             nid = stack.pop()
             if nid not in seen:
                 seen.add(nid)
                 visit.append(nid)
                 stack += reversed(self.consumers[nid])
-        visit += [n.id for n in self.order if n.id not in seen]
+        if any(n.kind == "label" for n in self.order):
+            # What a jump skips depends on where the label stands.
+            visit = [n.id for n in self.order]
+        visit += [n.id for n in self.order if n.id not in {*seen, *visit}]
         pending = []
         for nid in visit:
             node = self.nodes[nid]
-            if node.kind in ("assign", "box"):
+            if node.kind in ("assign", "box", "label"):
                 self.emit(node)
             elif node.kind in PURE or node.kind == "operand":
                 pending.append(node)

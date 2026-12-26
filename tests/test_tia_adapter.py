@@ -2,10 +2,13 @@
 one real pair of exports (V16, MIT licence) in fixtures/public."""
 import re
 
+from xml.etree import ElementTree
+
 import pytest
 
 import plcmodel
 from plcdiff import diff, render
+from plcmodel.adapters.tia import _source_text
 from conftest import FIXTURES, GOLDEN
 
 TIA = FIXTURES / "tia"
@@ -145,3 +148,16 @@ def test_real_export_pair():
         ("FC18001_StdSubScaleAI", "HeaderVersion"),
         ("FC18001_StdSubScaleAI/network 1", "network"),
         ("FC18001_StdSubScaleAI/network 3", "network")]
+
+
+def test_scl_shows_versions_addresses_and_local_constants():
+    def scl(inside, uid):
+        return _source_text(ElementTree.fromstring(f"<StructuredText>{inside.replace('*', uid)}</StructuredText>"), {})
+    ton = '<Access Scope="Call" UId="*"><Instruction Name="TON" Version="{}" UId="*"/></Access>'
+    assert scl(ton.format("1.0"), "21") != scl(ton.format("1.1"), "21")
+    named = '<Access Scope="{}" UId="*"><Constant Name="MAX" UId="*"/></Access>'
+    assert scl(named.format("GlobalConstant"), "21") == '"MAX"'
+    assert scl(named.format("LocalConstant"), "21") == '#"MAX"'
+    for inside in ('<Access Scope="Address" UId="*"><Address Area="Memory" BitOffset="8" UId="*"/></Access>',
+                   '<Mystery UId="*"/>'):
+        assert scl(inside, "21") == scl(inside, "77")

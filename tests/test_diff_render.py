@@ -101,3 +101,20 @@ def test_a_declaration_edit_does_not_hide_other_members():
         return p
     changes = diff(block("a", "INT"), block("b", "REAL")).changes
     assert [(c.path, c.field) for c in changes] == [("B", "declaration"), ("B/local.y", "data_type")]
+
+
+def test_program_text_cannot_become_markdown():
+    tag = Tag("", "S", "STRING", initial="'<details> @team ``x``'")
+    text = render(diff(Program(), Program(source_version="<b>1</b>", tags=[tag])))
+    assert "``` '<details> @team ``x``' ```" in text
+    assert "(`<b>1</b>`)" in text
+
+
+def test_a_copy_with_its_own_array_values_is_not_folded_away():
+    def member(scope, name, origin=None, **attributes):
+        return Tag(scope, name, "Array[0..3] of Int", from_type=origin, attributes=attributes)
+    old = Program(types=[Block("UDT", "U", "", interface=[])], blocks=[Block("DB", "D", "DB", interface=[])])
+    new = Program(types=[Block("UDT", "U", "", interface=[member("", "Limits")])],
+                  blocks=[Block("DB", "D", "DB", interface=[
+                      member("Static", "Belt.Limits", ("U", "Limits"), elements="[0] = 100\n[1] = 5")])])
+    assert "[0] = 100" in render(diff(old, new))

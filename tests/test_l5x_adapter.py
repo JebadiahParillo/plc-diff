@@ -198,3 +198,29 @@ def test_copies_of_a_type_in_component_exports_fold_into_one_change(tmp_path):
     assert {b.container for b in old.blocks} == {"Add-On Instructions"}
     (change,) = diff(old, new).changes
     assert (change.path, change.before, change.after, change.repeats) == ("copies in A/U/m", "INT", "DINT", 2)
+
+
+def test_added_items_show_their_settings(load):
+    old = load("", "none")
+    new = load('<Tasks><Task Name="Fast" Type="PERIODIC" Rate="10" Priority="1" Watchdog="500"/></Tasks>'
+               '<Tags><Tag Name="Msg" DataType="MESSAGE"><Description>Read the scale</Description>'
+               '<Data Format="Message"><MessageParameters ConnectionPath="Scale"/></Data></Tag>'
+               '<Tag Name="T" DataType="DINT"><Data Format="Decorated"><DataValue Value="3" ForceValue="7"/>'
+               '</Data></Tag></Tags>', "some")
+    text = render(diff(old, new))
+    for shown in ("Rate: 10", "Watchdog: 500", 'ConnectionPath="Scale"', "Read the scale", "forced=7"):
+        assert shown in text
+
+
+def test_force_data_without_a_readable_copy_is_shown(load):
+    def forced(force):
+        return load(f'<Tags><Tag Name="T" DataType="DINT"><ForceData Format="L5K">{force}</ForceData>'
+                    '<Data Format="Decorated"><DataValue Value="3"/></Data></Tag></Tags>', force).tags[0].attributes
+    assert forced("[0,0]") == {} and forced("[0,7]") == {"forced": "[0,7]"}
+
+
+def test_module_configuration_comments_are_kept(load):
+    program = load('<Modules><Module Name="AI"><Communications><ConfigTag><Comments><Comment Operand=".CH0">Tank 1'
+                   '</Comment></Comments><Data Format="L5K">[1]</Data></ConfigTag></Communications></Module></Modules>')
+    text = block(program, "AI").body[0].text
+    assert "Tank 1" in text and "value: [1]" in text

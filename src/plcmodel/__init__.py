@@ -12,7 +12,7 @@ from plcmodel.adapters import ADAPTERS, LoadError, read_xml
 
 __all__ = [
     "Block", "Controller", "LoadError", "Network", "Program", "Tag",
-    "Unmodelled", "load",
+    "Unmodelled", "load", "load_pair",
 ]
 
 MAX_FILE_BYTES = 200 * 1024 * 1024
@@ -32,17 +32,25 @@ def _files(paths):
             raise LoadError(f"{root}: no such file or folder")
 
 
-def _separate(program: Program, files: dict[int, str]):
+def _separate(sides):
     """Two exports in one folder can hold the same name (two machines, each
-    with a Main). Put the file in front, so neither hides the other."""
-    for items, attr in ((program.blocks, "container"), (program.types, "container"),
-                        (program.tags, "scope"), (program.controllers, "name")):
-        sources: dict = {}
-        for item in items:
-            sources.setdefault(item.key, set()).add(files[id(item)])
-        for item in [i for i in items if len(sources[i.key]) > 1]:
-            rest = getattr(item, attr)
-            setattr(item, attr, f"{files[id(item)]}/{rest}" if rest else files[id(item)])
+    with a Main). Put the file in front, so neither hides the other. A name
+    that is doubled on one side gets the file on both, so they still pair up.
+
+    `sides` is a list of (program, id of each item -> the file it came from).
+    """
+    for part, attr in (("blocks", "container"), ("types", "container"),
+                       ("tags", "scope"), ("controllers", "name")):
+        doubled = set()
+        for program, files in sides:
+            sources: dict = {}
+            for item in getattr(program, part):
+                sources.setdefault(item.key, set()).add(files[id(item)])
+            doubled |= {key for key, names in sources.items() if len(names) > 1}
+        for program, files in sides:
+            for item in [i for i in getattr(program, part) if i.key in doubled]:
+                rest = getattr(item, attr)
+                setattr(item, attr, f"{files[id(item)]}/{rest}" if rest else files[id(item)])
 
 
 def load(paths) -> Program:
@@ -50,14 +58,27 @@ def load(paths) -> Program:
 
     Files no adapter recognises are listed in `Program.skipped`.
     """
+    side = _read(paths)
+    _separate([side])
+    return canonical(side[0])
+
+
+def load_pair(old, new) -> tuple[Program, Program]:
+    """Two versions of the same exports, with names that pair up."""
+    sides = [_read(old), _read(new)]
+    _separate(sides)
+    return canonical(sides[0][0]), canonical(sides[1][0])
+
+
+def _read(paths):
     program = Program()
     formats, versions = set(), set()
     files: dict[int, str] = {}  # id of each item -> the file it came from
     for path, name in _files(paths):
-        if path.stat().st_size > MAX_FILE_BYTES:
-            raise LoadError(f"{name}: larger than {MAX_FILE_BYTES} bytes")
         root = None
         if path.suffix.lower() in {".xml", ".l5x"}:
+            if path.stat().st_size > MAX_FILE_BYTES:
+                raise LoadError(f"{name}: larger than {MAX_FILE_BYTES} bytes")
             root = read_xml(path, name)
             if root is None:  # a bad merge or a cut-off export: never pass it over
                 digest = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -84,5 +105,4 @@ def load(paths) -> Program:
         program.copies += part.copies
     program.source_format = ", ".join(sorted(formats))
     program.source_version = ", ".join(sorted(v for v in versions if v))
-    _separate(program, files)
-    return canonical(program)
+    return program, files

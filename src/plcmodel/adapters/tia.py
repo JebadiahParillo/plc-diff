@@ -186,7 +186,8 @@ def _constant(el) -> str:
         return _quoted(el.get("Name"))
     value, kind = _text(_child(el, "ConstantValue")), _text(_child(el, "ConstantType"))
     # Say the type only where the value's own spelling doesn't.
-    plain = {"", "Int", "DInt", "Bool", "String", "WString", "Time", "Char"}
+    # (5 may be an Int or a DInt: TIA shows no difference either.)
+    plain = {"", "Int", "DInt", "Bool", "String", "Time", "Char"}
     return value if kind in plain else f"{value}{{{kind}}}"
 
 
@@ -198,11 +199,11 @@ def _operand(access) -> str:
         if kind == "Symbol":
             return _path(_children(el, "Component"), scope)
         if kind == "Constant":
-            return _constant(el)
+            return ("#" if scope == "LocalConstant" else "") + _constant(el)
         if kind == "Label":
             return el.get("Name", "")
         if kind == "Address":
-            return "%" + " ".join(f"{k}={v}" for k, v in sorted(el.attrib.items()))
+            return "%" + " ".join(f"{k}={v}" for k, v in sorted(el.attrib.items()) if k != "UId")
     return " ".join(canonical_xml(access, NOISE_ATTRS).split())
 
 
@@ -398,6 +399,13 @@ def flgnet_text(net, calls: dict[str, str]) -> str:
 
 # --- SCL (StructuredText token stream) ---
 
+def _call_options(el) -> list[str]:
+    """What an instruction or call in SCL or STL says about itself."""
+    version = [f"V{el.get('Version')}"] if el.get("Version") else []
+    return version + [f"{k}={v}" for k, v in sorted(el.attrib.items())
+                      if k not in {"Name", "UId", "BlockType", "Version"}]
+
+
 def scl_text(el) -> str:
     """SCL source as typed, rebuilt from TIA's token stream."""
     kind = local(el.tag)
@@ -418,7 +426,9 @@ def scl_text(el) -> str:
     if kind == "Access":
         scope = el.get("Scope", "")
         body = "".join(scl_text(c) for c in el)
-        return f"#{body}" if scope == "LocalVariable" else body
+        return f"#{body}" if scope in {"LocalVariable", "LocalConstant"} else body
+    if kind == "Address":
+        return "%" + " ".join(f"{k}={v}" for k, v in sorted(el.attrib.items()) if k != "UId")
     if kind == "Component":
         name = el.get("Name", "")
         quoted = any(b.get("Name") == "HasQuotes" and _text(b) == "true" for b in el)
@@ -433,7 +443,7 @@ def scl_text(el) -> str:
     if kind in {"CallInfo", "Instruction"}:
         name = el.get("Name", "")
         name = f'"{name}"' if kind == "CallInfo" and name else name
-        options = [f"{t.get('Name')}={_text(t)}" for t in _children(el, "TemplateValue")]
+        options = _call_options(el) + [f"{t.get('Name')}={_text(t)}" for t in _children(el, "TemplateValue")]
         skip = {"TemplateValue", "IntegerAttribute", "DateAttribute"}
         rest = "".join(scl_text(c) for c in el if local(c.tag) not in skip)
         return name + (f"{{{', '.join(options)}}}" if options else "") + rest
@@ -482,7 +492,7 @@ def _stl_call(access) -> str:
         raise Unsupported("unknown call in STL")
     info = access[0]
     text = f'"{info.get("Name", "")}"' if local(info.tag) == "CallInfo" else info.get("Name", "")
-    args = []
+    args = _call_options(info)
     for part in info:
         kind = local(part.tag)
         if kind == "Instance":
@@ -490,7 +500,9 @@ def _stl_call(access) -> str:
         elif kind == "TemplateValue":
             args.append(f"{part.get('Name')}={_text(part)}")
         elif kind == "Parameter":
-            args.append(f"{part.get('Name')} := {', '.join(map(_operand, part)) or '?'}")
+            declared = " ".join(part.get(k, "") for k in ("Section", "Type")).strip()
+            args.append(f"{part.get('Name')} := {', '.join(map(_operand, part)) or '?'}"
+                        + (f" {{{declared}}}" if declared else ""))
         elif kind not in {"IntegerAttribute", "DateAttribute"}:
             raise Unsupported(f"{kind} in an STL call")
     return text + "".join(f"\n    {a}" for a in args)
@@ -510,7 +522,13 @@ def _source_text(el, calls) -> str:
         if kind == "StatementList":
             return stl_text(el)
     except (Unsupported, ValueError):
-        # Keep the ids here: the wires are meaningless without them.
+        if kind != "FlgNet":
+            return canonical_xml(el, NOISE_ATTRS)
+        # Wires are meaningless without ids: number them in order of appearance.
+        ids: dict[str, str] = {}
+        for part in el.iter():
+            if "UId" in part.attrib:
+                part.set("UId", ids.setdefault(part.get("UId"), str(len(ids) + 1)))
         return canonical_xml(el)
     return _nested_text(el, calls)
 

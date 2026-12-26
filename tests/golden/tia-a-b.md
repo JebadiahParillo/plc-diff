@@ -19,7 +19,7 @@ Read: TIA Openness XML (TIA Portal V20) · 0 files skipped as unrecognised
 
 ### Blocks
 
-- **added** `PLC_1/PLC data types/UDT_Drive/Reverse` (and the same in 2 places that use it): `Bool`, initial false
+- **added** `PLC_1/PLC data types/UDT_Drive/Reverse` (and the same in 2 places that use it): `Bool`, initial `false`
 - **changed** `PLC_1/Program blocks/DB_Line/Static.Lengths` elements
   ```diff
   @@ -1,2 +1,2 @@

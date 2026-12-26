@@ -15,7 +15,7 @@ def read_xml(path: Path, name: str):
         return parse(path).getroot()
     except DefusedXmlException as e:
         raise LoadError(f"{name}: refused unsafe XML ({type(e).__name__})") from e
-    except ParseError:
+    except (ParseError, ValueError, LookupError):  # the last two: an unknown encoding
         return None
 
 

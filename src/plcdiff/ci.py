@@ -2,6 +2,7 @@
 
 The only part that runs git.
 """
+import http.client
 import json
 import os
 import subprocess
@@ -50,19 +51,30 @@ def _changed(repo, old, new, paths):
                                     for mode, blob in ((old_mode, old_blob), (new_mode, new_blob))))
 
 
+def _check_paths(repo, base, head, paths):
+    """A mistyped folder would read as "no changes" for ever."""
+    empty = _git(repo, "hash-object", "-t", "tree", os.devnull).decode().strip()
+    for path in paths:
+        if path != "." and not any(_git(repo, "diff", "--name-only", empty, rev, "--", path)
+                                   for rev in (head, base)):
+            raise CIError(f"nothing in this repository matches --paths {path}")
+
+
 def compare(repo, base, head, paths) -> ChangeSet:
     """What head changed in the exports under paths since it left base."""
+    base = _merge_base(repo, base, head)
+    _check_paths(repo, base, head, paths)
     with tempfile.TemporaryDirectory() as tmp:
         sides = Path(tmp, "old"), Path(tmp, "new")
         for side in sides:
             side.mkdir()
-        for name, *blobs in _changed(repo, _merge_base(repo, base, head), head, paths):
+        for name, *blobs in _changed(repo, base, head, paths):
             for side, blob in zip(sides, blobs):
                 if blob:
                     target = side / name
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_bytes(_git(repo, "cat-file", "blob", blob))
-        return diff(*(plcmodel.load([side]) for side in sides))
+        return diff(*plcmodel.load_pair([sides[0]], [sides[1]]))
 
 
 def _comment(changes: ChangeSet) -> str:
@@ -100,7 +112,7 @@ def _github_job(env) -> Job:
     head_repo = pr["head"].get("repo") or {}  # null when the fork was deleted
     job = Job(pr["base"]["sha"], pr["head"]["sha"],
               fork=head_repo.get("full_name") != pr["base"]["repo"]["full_name"])
-    token = env.get("GITHUB_TOKEN")
+    token = env.get("GITHUB_TOKEN", "").strip()
     if token:
         job.host = GitHubHost(env["GITHUB_REPOSITORY"], pr["number"],
                               token_transport(GitHubHost.headers(token)),
@@ -118,7 +130,7 @@ def _gitlab_job(env) -> Job:
     # CI_COMMIT_SHA is a temporary merge commit.
     job = Job(env.get("CI_MERGE_REQUEST_DIFF_BASE_SHA"),
               env.get("CI_MERGE_REQUEST_SOURCE_BRANCH_SHA") or env.get("CI_COMMIT_SHA"))
-    token = env.get("PLC_DIFF_GITLAB_TOKEN")
+    token = env.get("PLC_DIFF_GITLAB_TOKEN", "").strip()
     if token:
         # In a fork's pipeline CI_PROJECT_ID is the fork, not where the MR is.
         project = env.get("CI_MERGE_REQUEST_PROJECT_ID") or env["CI_PROJECT_ID"]
@@ -172,16 +184,19 @@ def run_from_env(base, head, paths, dry_run=False) -> int:
         return 0
     try:
         _post(job.host, changes)
-    except OSError as e:  # urllib's errors, refused or unreachable
+    except (OSError, ValueError, http.client.HTTPException) as e:
+        # Refused, unreachable, or an answer that isn't JSON. Only OSErrors are
+        # printed: a ValueError can quote the header that holds the token.
+        why = str(e) if isinstance(e, OSError) else type(e).__name__
         summary = os.environ.get("GITHUB_STEP_SUMMARY")
         if summary:
             with open(summary, "a", encoding="utf-8") as f:
                 f.write(_comment(changes))
         where = "the job summary and the log above" if summary else "the log above"
         if job.fork:  # GitHub gives a fork's PR a read-only token
-            _warn(f"can't comment on a pull request from a fork ({e}); the diff is in {where}")
+            _warn(f"can't comment on a pull request from a fork ({why}); the diff is in {where}")
             return 0
-        _warn(f"couldn't post the comment ({e}); the diff is in {where}. The token needs "
+        _warn(f"couldn't post the comment ({why}); the diff is in {where}. The token needs "
               "`pull-requests: write` on GitHub, or the `api` scope on GitLab")
         return 2
     return 0

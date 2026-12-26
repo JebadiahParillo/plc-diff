@@ -126,8 +126,11 @@ def _data(el, tag="Data") -> dict[str, str]:
         members = [m for child in found["Decorated"] for m in _members(child, "")]
         out = {"value": _listed([(p, v) for p, v, _ in members])}
         forced = [(p, f) for p, _, f in members if f is not None]
+        raw = next((_text(d) for d in reversed(el.findall("ForceData"))), "")
         if forced:
             out["forced"] = _listed(forced)
+        elif re.search("[1-9a-fA-F]", raw):
+            out["forced"] = " ".join(raw.split())
         return out
     if "String" in found:
         return {"value": _text(found["String"]).strip()}
@@ -381,6 +384,9 @@ def _chart_text(content) -> str:
         names[bid] = f"[{name}]" if taken[name] == 1 else f"[{name}]#{taken[name]}"
         options = _attributes(el, "ID", "BranchType", "BranchFlow", *LAYOUT)
         count = f"{len(el.findall('Leg'))} legs"
+        for n, leg in enumerate(el.findall("Leg"), 1):
+            if _attributes(leg, "ID", *LAYOUT) or len(leg):
+                count += f"; leg {n} " + " ".join(_xml(leg).split()).replace(f' ID="{leg.get("ID")}"', "")
         parts.append(("Branch", name, f"Branch {names[bid]} {count}"
                       + (f" {{{_options(options)}}}" if options else "")))
     for leg, (owner, n) in legs.items():
@@ -566,8 +572,9 @@ class _Reader:
                     ElementTree.SubElement(child, "Forced").text = "; ".join(forced.splitlines())
             elif child.tag == "ConfigTag":
                 readable = _data(child)
-                note = "\n".join(f"{k}: {v}" if "\n" not in v else f"{k}:\n{v}" for k, v in readable.items())
-                return f"<ConfigTag {_options(_attributes(child))}>\n{note}"
+                note = [f"{k}: {v}" if "\n" not in v else f"{k}:\n{v}" for k, v in readable.items()]
+                note += [_xml(c) for c in child if c.tag not in {"Data", "ForceData"}]
+                return "\n".join([f"<ConfigTag {_options(_attributes(child))}>", *note])
             return None
 
         body = [Network(i, child.tag, "", canonical_xml(child, NOISE, replace=running))

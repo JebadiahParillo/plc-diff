@@ -246,7 +246,8 @@ def _own_detail(change, origin) -> bool:
     if change.kind == "changed":
         return False
     copy, first = change.after or change.before, origin.after or origin.before
-    return any(getattr(copy, f) not in (None, getattr(first, f)) for f in ("initial", "comment"))
+    return (any(getattr(copy, f) not in (None, getattr(first, f)) for f in ("initial", "comment"))
+            or any(first.attributes.get(k) != v for k, v in copy.attributes.items()))
 
 
 def _interface_changes(old, new):

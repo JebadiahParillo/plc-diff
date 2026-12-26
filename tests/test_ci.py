@@ -279,3 +279,20 @@ def test_finds_its_comment_on_a_later_page_and_ignores_quotes_of_it(make):
             return [{"id": n, "body": f"> {MARKER}"} for n in range(100)]
         return [{"id": 555, "body": MARKER + "\nmine"}]
     assert make(transport).find_comment(MARKER) == 555
+
+
+def test_a_mistyped_path_is_an_error(tmp_path, plcopen, clean_env, capsys):
+    repo, base, head = make_repo(tmp_path, plcopen)
+    clean_env.chdir(repo)
+    assert run_from_env(base, head, ["plcc"]) == 2
+    assert "plcc" in capsys.readouterr().err
+
+
+def test_a_token_never_reaches_the_log(tmp_path, plcopen, clean_env, capsys):
+    repo, base, head = make_repo(tmp_path, plcopen)
+    gitlab(clean_env, repo, base, head)
+    clean_env.setenv("CI_API_V4_URL", "http://127.0.0.1:9")
+    clean_env.setenv("PLC_DIFF_GITLAB_TOKEN", "s3c\nret\n")  # http.client quotes a bad header in its error
+    assert run_from_env(None, None, ["plc"]) == 2
+    out = capsys.readouterr()
+    assert "s3c" not in out.out + out.err

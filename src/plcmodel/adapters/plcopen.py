@@ -190,7 +190,7 @@ class _Body:
         self.nodes: list[Node] = []
         self.reads: dict[str, str] = {}  # localId -> node read from it
         self.outputs: dict[str, list[str]] = {}
-        self.labels: list[str] = []
+        self.comments: list[str] = []
         ordered = sorted(enumerate(elements), key=lambda p: (*self.position(p[1]), p[0]))
         elements = [el for _, el in ordered]
         inside = {el.get("localId") for el in elements}
@@ -278,9 +278,9 @@ class _Body:
             self.nodes.append(Node(nid, "box", name, pins=self.inputs(el),
                                    mods={"in": _mods(el)}, extra=extra + _other_attrs(el, "label")))
         elif kind == "label":
-            self.labels.append(f"{el.get('label')}:")
+            self.nodes.append(Node(nid, "label", f"{el.get('label')}:"))
         elif kind == "comment":
-            self.labels += [f"// {line}" for line in _text(el.find("content")).splitlines()]
+            self.comments += [f"// {line}" for line in _text(el.find("content")).splitlines()]
         elif kind == "block":
             self.block(el, nid, extra, code)
         else:
@@ -327,7 +327,7 @@ class _Body:
                                    pins=pins, mods=mods, outs=outs, extra=extra, code=code))
 
     def text(self) -> str:
-        return "\n".join(t for t in (*self.labels, to_text(self.nodes)) if t)
+        return "\n".join(t for t in (*self.comments, to_text(self.nodes)) if t)
 
 
 def _is_title(el) -> bool:
@@ -427,7 +427,14 @@ def _unit(el, kind, container, name, program: Program):
     full = f"{container}/{unit}" if container else unit
     path = f"{name}:pou[{full}]"
     tags, declaration, attributes = _interface(el.find("interface"), path, program)
-    language, body = _body(el.find("body"), path, program)
+    language, body = "", []
+    for sheet in el.findall("body"):  # one body per worksheet; usually just one
+        kind_of, networks = _body(sheet, path, program)
+        language = language or kind_of
+        for network in networks:
+            network.title = network.title or sheet.get("WorksheetName", "")
+            network.index += len(body) if sheet is not el.find("body") else 0
+        body += networks
     for child in el:
         if child.tag in {"interface", "body"}:
             continue
