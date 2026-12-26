@@ -19,6 +19,6 @@ def read_xml(path: Path, name: str):
         return None
 
 
-from plcmodel.adapters import plcopen  # noqa: E402
+from plcmodel.adapters import plcopen, tia  # noqa: E402
 
-ADAPTERS = [plcopen]
+ADAPTERS = [plcopen, tia]

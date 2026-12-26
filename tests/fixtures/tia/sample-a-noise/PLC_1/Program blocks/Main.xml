@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Document>
+  <Engineering version="V20" />
+  <DocumentInfo><Created>2026-12-24T07:03:11.9912345Z</Created><ExportSetting>WithDefaults</ExportSetting><InstalledProducts><Product><DisplayName>Totally Integrated Automation Portal</DisplayName><DisplayVersion>V20 Update 2</DisplayVersion></Product></InstalledProducts></DocumentInfo>
+  <SW.Blocks.OB ID="40">
+    <AttributeList><SecondaryType>ProgramCycle</SecondaryType><Interface><Sections xmlns="http://www.siemens.com/automation/Openness/SW/Interface/v5"><Section Name="Input"><Member Name="Initial_Call" Datatype="Bool" /></Section><Section Name="Temp" /><Section Name="Constant" /></Sections></Interface><ModifiedDate ReadOnly="true">2026-12-24T07:00:00Z</ModifiedDate><Name>Main</Name><Number>1</Number><ProgrammingLanguage>LAD</ProgrammingLanguage></AttributeList>
+    <ObjectList><MultilingualText ID="41" CompositionName="Comment"><ObjectList><MultilingualTextItem ID="42" CompositionName="Items"><AttributeList><Culture>en-US</Culture><Text></Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText>
+      <SW.Blocks.CompileUnit ID="43" CompositionName="CompileUnits"><AttributeList><NetworkSource><FlgNet xmlns="http://www.siemens.com/automation/Openness/SW/NetworkSource/FlgNet/v5">
+  <Parts>
+    <Access Scope="GlobalVariable" UId="300"><Symbol><Component Name="DB_Line" /><Component Name="Belt1" /></Symbol></Access>
+    <Access Scope="GlobalVariable" UId="301"><Symbol><Component Name="PB_Start" /></Symbol></Access>
+    <Call UId="302"><CallInfo Name="FB_Conveyor" BlockType="FB"><Instance Scope="GlobalVariable" UId="77"><Component Name="Conveyor_DB" /></Instance><Parameter Name="Start" Section="Input" Type="Bool" /><Parameter Name="Stop" Section="Input" Type="Bool" /><Parameter Name="Guard" Section="Input" Type="Bool" /><Parameter Name="Running" Section="Output" Type="Bool" /><Parameter Name="UpToSpeed" Section="Output" Type="Bool" /><Parameter Name="Drive" Section="InOut" Type="&quot;UDT_Drive&quot;" /></CallInfo></Call>
+    <Access Scope="GlobalVariable" UId="303"><Symbol><Component Name="M1_Run" /></Symbol></Access>
+    <Access Scope="GlobalVariable" UId="304"><Symbol><Component Name="PB_Stop" /></Symbol></Access>
+    <Access Scope="GlobalVariable" UId="305"><Symbol><Component Name="Guard_OK" /></Symbol></Access>
+  </Parts>
+  <Wires>
+    <Wire UId="307"><IdentCon UId="301" /><NameCon UId="302" Name="Start" /></Wire>
+    <Wire UId="308"><NameCon UId="302" Name="Running" /><IdentCon UId="303" /></Wire>
+    <Wire UId="309"><IdentCon UId="305" /><NameCon UId="302" Name="Guard" /></Wire>
+    <Wire UId="310"><IdentCon UId="304" /><NameCon UId="302" Name="Stop" /></Wire>
+    <Wire UId="312"><NameCon UId="302" Name="UpToSpeed" /><OpenCon UId="311" /></Wire>
+    <Wire UId="313"><IdentCon UId="300" /><NameCon UId="302" Name="Drive" /></Wire>
+    <Wire UId="314"><Powerrail /><NameCon UId="302" Name="en" /></Wire>
+  </Wires>
+</FlgNet></NetworkSource><ProgrammingLanguage>LAD</ProgrammingLanguage></AttributeList><ObjectList><MultilingualText ID="44" CompositionName="Comment"><ObjectList><MultilingualTextItem ID="45" CompositionName="Items"><AttributeList><Culture>en-US</Culture><Text></Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText><MultilingualText ID="46" CompositionName="Title"><ObjectList><MultilingualTextItem ID="47" CompositionName="Items"><AttributeList><Culture>en-US</Culture><Text>Conveyor 1</Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText></ObjectList></SW.Blocks.CompileUnit><MultilingualText ID="48" CompositionName="Title"><ObjectList><MultilingualTextItem ID="49" CompositionName="Items"><AttributeList><Culture>en-US</Culture><Text>Main</Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText></ObjectList>
+  </SW.Blocks.OB>
+</Document>
