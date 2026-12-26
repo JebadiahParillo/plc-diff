@@ -3,7 +3,7 @@
 - From: [docs/brief.md](brief.md) (shaping skipped; the brief's budget and
   circuit breaker are the bet) and the
   [scoped plan](https://claude.ai/artifact/TgoSnvtYC5U36NBboqifja), Bet 1
-- Verified on: 2026-12-19 (see the table at the end)
+- Verified on: 2026-12-19, updated 2026-12-26 after the three scopes (see the table at the end)
 - Designed for Bet 1 only: three Tier A text formats, a CLI, and a PR comment
   on GitHub and GitLab. Later bets plug in as new adapters or new inputs to
   the same library.
@@ -84,18 +84,24 @@ compare equal when the programs are equal.
 
 | Type | Fields (Bet 1) | Key |
 | ---- | -------------- | --- |
-| `Program` | `source_format`, `source_version` (e.g. TIA V20, L5X schema rev), `controllers`, `blocks`, `tags`, `types`, `unmodelled` | one per diff side |
-| `Controller` | `name`, `model` (e.g. CPU order number, `ProcessorType`), `firmware`, `safety_signature` (or `None` when the export doesn't carry one) | name |
-| `Block` | `kind` (OB, FB, FC, DB, POU, routine, AOI, UDT), `name`, `number`, `language` (LAD, FBD, ST/SCL, STL, SFC, IL), `interface` (list of `Tag`), `body` (list of `Network`), `attributes` (dict of vendor fields kept for diff), `safety` (bool), `container` (program or folder path) | container + name |
-| `Network` (network in TIA, rung in Logix, a body section in PLCopen) | `index`, `title`, `comment`, `text` (canonical text of the logic: ST as written; LAD/FBD as a canonical wire list until Bet 2 draws it) | position, aligned by content |
-| `Tag` | `scope` (global, block interface section, program), `name`, `data_type`, `initial`, `address`, `comment`, `attributes` | scope + name |
+| `Program` | `source_format`, `source_version` (e.g. TIA V20, Studio 5000 version), `controllers`, `blocks`, `tags`, `types`, `unmodelled`, `skipped`, `copies` (folders of types that came along with an export of something using them) | one per diff side |
+| `Controller` | `name`, `model` (e.g. CPU order number, `ProcessorType`), `firmware`, `safety_signature` (or `None` when the export doesn't carry one), `attributes` | name |
+| `Block` | `kind` (OB, FB, FC, DB, POU, routine, AOI, UDT; for L5X also program, task and I/O module), `name`, `number`, `language` (LAD, FBD, ST/SCL, STL, SFC, IL), `interface` (list of `Tag`), `body` (list of `Network`), `attributes` (dict of vendor fields kept for diff), `safety` (bool), `container` (program or folder path), `member_order` (where it sets the memory layout), `declaration` (the interface as source text, CODESYS) | container + name |
+| `Network` (network in TIA, rung in Logix, a body section in PLCopen) | `index`, `title`, `comment`, `text` (canonical text of the logic: ST as written, LAD/FBD as statements, [ADR 0004](adr/0004-graphical-logic-as-statements.md), until Bet 2 draws it) | position, aligned by content |
+| `Tag` | `scope` (global, block interface section, program), `name`, `data_type`, `initial`, `address`, `comment`, `attributes`, `from_type` (part of a type's expanded copy), `value` (what it held at export time, not program), `safety` | scope + name |
 | `Unmodelled` | `path` (file and element path), `text` (canonical, pretty-printed XML with noise removed) | path |
 
 The change set (output of the differ) is a list of `Change(kind=added |
-removed | changed, path, field, before, after)`, grouped by controller, block
+removed | changed | moved, path, field, before, after)`, grouped by controller, block
 and tag table for the renderer. Changes to blocks with `safety=True`, to a
 controller's firmware or safety signature, and any `Unmodelled` change are
-listed first.
+listed first. Tag values, which a running controller changes by itself, are
+listed last and not counted as program changes.
+
+Two rules keep one edit one change: a type's expanded copies (TIA writes them
+into every block using the type, Rockwell into every component export) fold
+into the change of the type itself, and networks are paired by likeness, so an
+inserted one doesn't shift the rest.
 
 Domain words are in [GLOSSARY.md](../GLOSSARY.md).
 
@@ -103,8 +109,8 @@ Domain words are in [GLOSSARY.md](../GLOSSARY.md).
 
 | Service | Used for | Limits and cost | Sandbox? | Verified |
 | ------- | -------- | --------------- | -------- | -------- |
-| GitHub REST (issue comments on a PR) | Create or update the sticky comment | Free; needs `pull-requests: write` on `GITHUB_TOKEN`. Comment size limit not confirmed: the renderer caps at 60,000 characters and links to the job log for the rest | A throwaway private sample repo | 2026-12-19, partly (see table) |
-| GitLab REST (MR notes) | Same, on GitLab | Free on gitlab.com; the job token's write access to MR notes is not confirmed, so the job reads a token from a CI/CD variable `PLC_DIFF_GITLAB_TOKEN` (project access token, `api` scope) | A free gitlab.com sample project | 2026-12-19, not confirmed |
+| GitHub REST (issue comments on a PR) | Create or update the sticky comment | Free; needs `pull-requests: write` on `GITHUB_TOKEN`. Comment size limit not confirmed: the comment is capped at 60,000 characters and the job log has the full diff | A throwaway private sample repo | 2026-12-19, partly (see table) |
+| GitLab REST (MR notes) | Same, on GitLab | Free on gitlab.com; the job token can only read MR notes, so the job reads a token from a CI/CD variable `PLC_DIFF_GITLAB_TOKEN` (project access token, `api` scope) | A free gitlab.com sample project (not made yet) | 2026-12-26, from the docs |
 | ghcr.io (container registry) | Public image the CI job runs | Free for public images; a public package can sit under a private repo; **making it public can't be undone** | Push a private test tag first | 2026-12-19 |
 | PyInstaller | Build the CLI binaries | GPL v2+ with an exception that lets bundled apps ship under any licence, closed source included; latest 6.22.3. Built once per OS on CI runners (macOS runners use more of the private repo's free minutes) | n/a | 2026-12-19 |
 | defusedxml | Safe XML parsing | PSF licence; latest release 0.7.1 (2021, stable) | n/a | 2026-12-19 |
@@ -120,10 +126,11 @@ Domain words are in [GLOSSARY.md](../GLOSSARY.md).
 | CI runner and hosts | `plcdiff.hosts.Host` interface with a fake in tests; the real ones get the HTTP transport injected | Create-then-update of the sticky comment against a fake; one manual run on a sample repo per host before a release. |
 | Library boundary | A test that imports `plcmodel` and fails if any `plcdiff` module was loaded | Enforces [ADR 0002](adr/0002-library-and-app-split.md). |
 
-Walking skeleton done check (phase 4), one command:
+Done check, one command (one sample pair per format against its golden file;
+this repo's CI also runs it inside the container image):
 
 ```sh
-plc-diff diff tests/fixtures/plcopen/sample-a tests/fixtures/plcopen/sample-b | diff - tests/golden/plcopen-a-b.md
+scripts/done-check uv run --quiet plc-diff
 ```
 
 plus a PR that edits `staging/` and gets the same Markdown as a comment
@@ -155,7 +162,11 @@ passes on two real exports in each of the three formats.
   200 MB per file).
 - **Forked PRs** on GitHub get a read-only token, so the comment can't be
   posted there; the job then writes the Markdown to the job summary instead
-  (not confirmed from the GitHub token reference; to check in scope 2).
+  and passes. On any other PR a refused comment fails the job.
+- **Program text in the job log.** On GitHub a line like `::error::` in a log
+  is a command, so the diff is printed between `::stop-commands::` markers.
+- **Passwords.** L5X carries the encrypted safety lock password; only a short
+  hash of it is ever shown.
 - Nothing here spends money or writes to a PLC.
 
 ## Deploy
@@ -181,23 +192,31 @@ passes on two real exports in each of the three formats.
 
 What each Bet 1 adapter keys on, and what was checked against real files.
 
-- **TIA Portal Openness XML (V20).** One file per block; root `Document`,
-  block element `SW.Blocks.FB` (and FC, OB, GlobalDB, by the same pattern;
-  only FB was seen in samples), networks as `SW.Blocks.CompileUnit`. The
-  interface section namespace version and whether a block export carries
-  the F-signature were not confirmed: the controller's safety signature may
-  need a separate export. To check on Jeb's V20 exports in scope 1.
-  LAD/FBD networks (`FlgNet`) number their parts with UIds that can change
-  between exports; the adapter turns them into a wire list keyed by part
-  type and connections, not UId. This is the scope's main rabbit hole.
-- **PLCopen XML (TC6 v2.01).** Namespace `http://www.plcopen.org/xml/tc6_0201`
-  (seen in real files). Graphical bodies use `localId` numbers, handled the
-  same way as TIA UIds.
+- **TIA Portal Openness XML (V20).** One file per block or tag table; root
+  `Document`, block elements `SW.Blocks.OB`, `FB`, `FC`, `GlobalDB`,
+  `InstanceDB`, networks as `SW.Blocks.CompileUnit`. Namespace versions differ
+  per TIA version, so the adapter ignores them. `FlgNet` parts carry UIds that
+  change between exports; they never reach the output. No sample carries the
+  F-signature: an export per block doesn't seem to hold it, so
+  `safety_signature` stays `None` for Siemens.
+  Known gap: a box whose `EN` wire was deleted outright (not drawn open) reads
+  like one with `EN` on the rail.
+- **PLCopen XML (TC6).** Real files use both `tc6_0201` (Beremiz) and
+  `tc6_0200` (CODESYS); any `tc6` version is read. Graphical bodies use
+  `localId` numbers, handled the same way as TIA UIds. CODESYS keeps
+  methods, network titles and the declaration text in vendor `addData`. The
+  pin types it copies from the called block are not shown.
 - **Rockwell L5X.** Root `RSLogix5000Content`; `Controller` has
-  `ProcessorType`, `MajorRev`, `MinorRev` (firmware). In a sample safety
-  project the signature sits in a `SafetySignaturesHmac` element under
-  `Controller`, not a `SafetySignature` attribute; check against a real
-  GuardLogix export in scope 3. Rung text is already neutral text.
+  `ProcessorType`, `MajorRev`, `MinorRev` (firmware). The safety signature is
+  the `SafetySignature` attribute of `SafetyInfo`. Rung text is already neutral
+  text; the adapter breaks it at branches. Tag data comes in up to three
+  formats; the readable one wins. Data of a tag that isn't a constant is what
+  the controller held, not program. A source-protected Add-On Instruction is
+  encrypted anew on every export, so its edit date says whether it changed; a
+  protected routine has none, so it shows as possibly changed every time. An
+  export of one component carries copies of the types it uses; they are kept
+  under `copies in <component>`. Not shown: drawing positions, dependency
+  lists, which bit a BOOL is packed in, input and output values of modules.
 - **TIA V21 Git export.** Siemens announced a new export format for Git in
   V21 (press release, 2025-11-11) but did not say whether it is Openness XML;
   no adapter until test users send samples.
@@ -210,15 +229,17 @@ What each Bet 1 adapter keys on, and what was checked against real files.
 | 2 | A ghcr.io package can be public under a private repo; going public is permanent | [Package visibility](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility) | Confirmed | Listed as an approval step |
 | 3 | PyInstaller lets bundled apps ship under any licence; latest 6.22.3 | [Licence](https://pyinstaller.org/en/stable/license.html), [PyPI](https://pypi.org/project/pyinstaller/) | Confirmed | No |
 | 4 | defusedxml: PSF licence, 0.7.1, blocks entities and external entities | [PyPI](https://pypi.org/project/defusedxml/), [README](https://github.com/tiran/defusedxml) | Confirmed | No |
-| 5 | PLCopen TC6 v2.01 namespace | Real files (Beremiz, ESBMC repos) | Confirmed from samples, not the spec | No |
-| 6 | Openness: `Document` root, `SW.Blocks.FB`, `SW.Blocks.CompileUnit` | Sample exports on GitHub | Partly (FB only) | No |
+| 5 | PLCopen TC6 namespace | Real files (Beremiz, CODESYS exports) | `tc6_0201` and `tc6_0200` both occur (2026-12-26) | Yes: any `tc6` version is read |
+| 6 | Openness: `Document` root, `SW.Blocks.FB`, `SW.Blocks.CompileUnit` | Sample exports on GitHub | Confirmed from about 6,300 real networks, V16 to V21, in public repos (2026-12-26); no V20 export of ours yet | No |
 | 7 | L5X: `RSLogix5000Content`, `ProcessorType`, `MajorRev`/`MinorRev` | Sample L5X files on GitHub | Confirmed from samples | No |
-| 8 | L5X safety signature location | Sample file, L5Sharp | Differs from the plan: `SafetySignaturesHmac` element | Adapter reads the element |
+| 8 | L5X safety signature location | Rockwell publication 1756-RM014A, March 2022, "Controller attributes in a safety controller system"; public samples | Confirmed 2026-12-26: `SafetySignature` on `SafetyInfo`. The earlier `SafetySignaturesHmac` finding was wrong (no such element in 800 files) | Yes: adapter reads the attribute |
 | 9 | TIA V21 adds a Git export format | [Siemens press release](https://press.siemens.com/global/en/pressrelease/tia-portal-v21-combines-engineering-efficiency-higher-plant-availability) | Confirmed; format not named | No |
-| 10 | GitLab job token can't write MR notes | [Job token docs](https://docs.gitlab.com/ci/jobs/ci_job_token/) | Not confirmed (only read endpoints listed) | Safe default: separate token variable |
+| 10 | GitLab job token can't write MR notes | [Job token docs](https://docs.gitlab.com/ci/jobs/ci_job_token/) | Confirmed 2026-12-26: it can only read them | Separate token variable |
 | 11 | GitHub comment body limit 65,536 characters | REST docs | Not confirmed | Safe default: cap at 60,000 |
-| 12 | Forked-PR `GITHUB_TOKEN` is read-only | [Secure use](https://docs.github.com/en/actions/reference/security/secure-use) | Partly | Fallback to the job summary |
-| 13 | Openness block export carries the F-signature | none found | Not confirmed | Field is optional (`None`) |
+| 12 | Forked-PR `GITHUB_TOKEN` is read-only | [Token permissions](https://docs.github.com/en/enterprise-server@3.13/actions/how-tos/writing-workflows/choosing-what-your-workflow-does/controlling-permissions-for-github_token) | Confirmed 2026-12-26, unless an admin allows write tokens | Fallback to the job summary |
+| 13 | Openness block export carries the F-signature | Public exports, V16 to V21 | Not found in any (2026-12-26) | Field is optional (`None`) |
+| 14 | GitLab MR notes: `GET`/`POST .../merge_requests/:iid/notes`, `PUT .../notes/:id`, body up to 1,000,000 characters | [Notes API](https://docs.gitlab.com/api/notes/) | Confirmed 2026-12-26 from the docs, not tried live | No |
+| 15 | `CI_MERGE_REQUEST_DIFF_BASE_SHA`, `CI_MERGE_REQUEST_PROJECT_ID`; source SHA only set in merged results pipelines | [Predefined variables](https://docs.gitlab.com/ci/variables/predefined_variables/) | Confirmed 2026-12-26 | Falls back to `CI_COMMIT_SHA` |
 
 Unconfirmed facts are not defaults; each has a safe fallback above and a
 check in the scope that first needs it.

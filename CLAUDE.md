@@ -11,6 +11,8 @@ ADRs in docs/adr/; words: GLOSSARY.md.
 - Try it: uv run plc-diff diff tests/fixtures/plcopen/sample-a tests/fixtures/plcopen/sample-b
 - Refresh a golden file after an intended output change: rerun that command
   into tests/golden/plcopen-a-b.md and read the diff before committing.
+  Same for tia, l5x and codesys (names in scripts/done-check).
+- Done check, one sample pair per format: scripts/done-check uv run --quiet plc-diff
 
 # Rules
 - Write the failing test first. Never delete, skip or weaken a test to make it pass.
@@ -23,8 +25,13 @@ ADRs in docs/adr/; words: GLOSSARY.md.
 - Adapters never drop content: anything not modelled goes to `Unmodelled`
   (ADR 0003). Only true noise (timestamps, GUIDs/UIds, order, editor zoom) is removed.
 - `plc-diff diff` exits 1 when there are changes (like `diff`), 2 on errors.
-- Fixtures in tests/fixtures/plcopen are hand-written, not real exports.
-  Real V20 Openness, PLCopen and L5X exports come from Jeb.
+- Fixtures in tests/fixtures/{plcopen,tia,l5x} are hand-written, not real
+  exports. tests/fixtures/public holds real pairs from public MIT repos, each
+  with its licence. Real V20 Openness, PLCopen and L5X exports come from Jeb.
+- Graphical logic goes through plcmodel/adapters/graph.py (ADR 0004). When it
+  can't show something, raise Unsupported; never guess.
+- A tag's `value` (L5X) is what the controller held, not program; it is listed
+  last and not counted. `initial` is program.
 - The container image ships the PyInstaller binary only, never the source.
 
 # Decisions made outside the repo
