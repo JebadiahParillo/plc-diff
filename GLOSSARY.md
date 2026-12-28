@@ -12,6 +12,14 @@ _Avoid_: dump, backup, source
 The vendor tool's own binary save (.ap*, .ACD, .project). Not read in Bet 1; a later **Export agent** turns it into an **Export**.
 _Avoid_: archive (except for TIA's own .zap archives)
 
+**Export agent**:
+The program that runs on a Windows PC with the vendor's tool and turns a **Project file** into an **Export**. For TIA it is `tia-export`.
+_Avoid_: converter, runner
+
+**Export report**:
+The file `tia-export.xml` an **Export agent** adds to its **Export**: each **Controller**, the files written, and what the vendor's tool would not export.
+_Avoid_: manifest, log
+
 **Tier**:
 How hard a format is to read: A, a text **Export** read directly; B, a **Project file** that needs the vendor tool to export; C, a binary read with no vendor tool.
 

@@ -15,6 +15,10 @@ requests:
 
 No export from a project of ours has been through it yet.
 
+TIA archives and projects (`.zap20`, `.ap20`) are binary. On a Windows PC with TIA
+Portal, [`tia-export`](agent/README.md) turns one into Openness XML first. It has only
+been tested against a stand-in for TIA so far.
+
 ## Run it locally
 
 Needs Python 3.12+ and [uv](https://docs.astral.sh/uv/).
@@ -82,6 +86,7 @@ prints and posts nothing.
 ```sh
 scripts/check          # everything CI runs
 scripts/check --quick  # the tests only (the Stop hook runs this)
+scripts/check-agent    # build and test tia-export (.NET SDK, plus mono off Windows)
 ```
 
 ## Where it runs

@@ -15,6 +15,19 @@ flowchart LR
   R --> O[/"stdout; exit 0 same, 1 changed, 2 error"/]
 ```
 
+## `tia-export project.zap20 folder`
+
+```mermaid
+flowchart LR
+  Z[/".zap20 or .ap20"/] --> T["temporary copy<br/>upgraded if older"]
+  T --> O["TIA Portal, hidden, through Openness<br/>each block, type and tag table to XML"]
+  O --> S["drop the export time;<br/>note what TIA refused, with its checksum"]
+  S --> F["update the output folder:<br/>changed files written, its own old ones deleted,<br/>tia-export.xml"]
+  F --> G[/"commit it; plc-diff reads it<br/>like any other export"/]
+```
+
+An error before files are written leaves the output folder as it was.
+
 ## `plc-diff ci` on a pull or merge request
 
 ```mermaid
