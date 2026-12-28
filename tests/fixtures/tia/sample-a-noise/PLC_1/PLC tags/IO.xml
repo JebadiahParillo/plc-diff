@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Document>
+  <Engineering version="V20" />
+  <DocumentInfo><Created>2026-12-24T07:03:11.9912345Z</Created><ExportSetting>WithDefaults</ExportSetting><InstalledProducts><Product><DisplayName>Totally Integrated Automation Portal</DisplayName><DisplayVersion>V20 Update 2</DisplayVersion></Product></InstalledProducts></DocumentInfo>
+  <SW.Tags.PlcTagTable ID="0">
+    <AttributeList><Name>IO</Name></AttributeList>
+    <ObjectList>
+      <SW.Tags.PlcTag ID="40" CompositionName="Tags"><AttributeList><DataTypeName>Bool</DataTypeName><ExternalAccessible>true</ExternalAccessible><LogicalAddress>%Q0.0</LogicalAddress><Name>M1_Run</Name></AttributeList><ObjectList><MultilingualText ID="41" CompositionName="Comment"><ObjectList><MultilingualTextItem ID="42" CompositionName="Items"><AttributeList><Culture>en-US</Culture><Text></Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText></ObjectList></SW.Tags.PlcTag>
+      <SW.Tags.PlcTag ID="43" CompositionName="Tags"><AttributeList><DataTypeName>Bool</DataTypeName><ExternalAccessible>true</ExternalAccessible><LogicalAddress>%I0.2</LogicalAddress><Name>Guard_OK</Name></AttributeList><ObjectList><MultilingualText ID="44" CompositionName="Comment"><ObjectList><MultilingualTextItem ID="45" CompositionName="Items"><AttributeList><Culture>en-US</Culture><Text>Guard closed</Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText></ObjectList></SW.Tags.PlcTag>
+      <SW.Tags.PlcTag ID="46" CompositionName="Tags"><AttributeList><DataTypeName>Bool</DataTypeName><ExternalAccessible>true</ExternalAccessible><LogicalAddress>%I0.1</LogicalAddress><Name>PB_Stop</Name></AttributeList><ObjectList><MultilingualText ID="47" CompositionName="Comment"><ObjectList><MultilingualTextItem ID="48" CompositionName="Items"><AttributeList><Culture>en-US</Culture><Text></Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText></ObjectList></SW.Tags.PlcTag>
+      <SW.Tags.PlcTag ID="49" CompositionName="Tags"><AttributeList><DataTypeName>Bool</DataTypeName><ExternalAccessible>true</ExternalAccessible><LogicalAddress>%I0.0</LogicalAddress><Name>PB_Start</Name></AttributeList><ObjectList><MultilingualText ID="4A" CompositionName="Comment"><ObjectList><MultilingualTextItem ID="4B" CompositionName="Items"><AttributeList><Culture>en-US</Culture><Text>Start button</Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText></ObjectList></SW.Tags.PlcTag>
+      <SW.Tags.PlcUserConstant ID="4C" CompositionName="UserConstants"><AttributeList><DataTypeName>Int</DataTypeName><Name>BELT_COUNT</Name><Value>1</Value></AttributeList></SW.Tags.PlcUserConstant>
+    </ObjectList>
+  </SW.Tags.PlcTagTable>
+</Document>

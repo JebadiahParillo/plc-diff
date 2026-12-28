@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Document>
+  <Engineering version="V20" />
+  <DocumentInfo><Created>2026-12-24T07:03:11.9912345Z</Created><ExportSetting>WithDefaults</ExportSetting><InstalledProducts><Product><DisplayName>Totally Integrated Automation Portal</DisplayName><DisplayVersion>V20 Update 2</DisplayVersion></Product></InstalledProducts></DocumentInfo>
+  <SW.Blocks.FB ID="40">
+    <AttributeList><Interface><Sections xmlns="http://www.siemens.com/automation/Openness/SW/Interface/v5"><Section Name="Input" /><Section Name="Output" /><Section Name="InOut" /><Section Name="Static" /><Section Name="Temp" /><Section Name="Constant" /></Sections></Interface><ModifiedDate ReadOnly="true">2026-12-24T07:00:00Z</ModifiedDate><Name>Main_Safety_RTG1</Name><Number>100</Number><ProgrammingLanguage>F_LAD</ProgrammingLanguage></AttributeList>
+    <ObjectList><MultilingualText ID="41" CompositionName="Comment"><ObjectList><MultilingualTextItem ID="42" CompositionName="Items"><AttributeList><Culture>en-US</Culture><Text></Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText>
+      <SW.Blocks.CompileUnit ID="43" CompositionName="CompileUnits"><AttributeList><NetworkSource><FlgNet xmlns="http://www.siemens.com/automation/Openness/SW/NetworkSource/FlgNet/v5">
+  <Parts>
+    <Access Scope="TypedConstant" UId="300"><Constant><ConstantValue>T#0ms</ConstantValue></Constant></Access>
+    <Access Scope="GlobalVariable" UId="301"><Symbol><Component Name="EStop_CH1" /></Symbol></Access>
+    <Part Name="ESTOP1" UId="302" Version="1.6"><Instance Scope="GlobalVariable" UId="5"><Component Name="ESTOP1_DB" /></Instance></Part>
+    <Access Scope="GlobalVariable" UId="303"><Symbol><Component Name="Safe_Enable" /></Symbol></Access>
+    <Access Scope="LiteralConstant" UId="304"><Constant><ConstantType>Bool</ConstantType><ConstantValue>true</ConstantValue></Constant></Access>
+    <Access Scope="GlobalVariable" UId="305"><Symbol><Component Name="Ack" /></Symbol></Access>
+  </Parts>
+  <Wires>
+    <Wire UId="307"><IdentCon UId="301" /><NameCon UId="302" Name="E_STOP" /></Wire>
+    <Wire UId="308"><NameCon UId="302" Name="Q" /><IdentCon UId="303" /></Wire>
+    <Wire UId="309"><IdentCon UId="305" /><NameCon UId="302" Name="ACK" /></Wire>
+    <Wire UId="310"><IdentCon UId="304" /><NameCon UId="302" Name="ACK_NEC" /></Wire>
+    <Wire UId="312"><NameCon UId="302" Name="Q_DELAY" /><OpenCon UId="311" /></Wire>
+    <Wire UId="313"><IdentCon UId="300" /><NameCon UId="302" Name="TIME_DEL" /></Wire>
+    <Wire UId="314"><Powerrail /><NameCon UId="302" Name="en" /></Wire>
+  </Wires>
+</FlgNet></NetworkSource><ProgrammingLanguage>F_LAD</ProgrammingLanguage></AttributeList><ObjectList><MultilingualText ID="44" CompositionName="Comment"><ObjectList><MultilingualTextItem ID="45" CompositionName="Items"><AttributeList><Culture>en-US</Culture><Text></Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText><MultilingualText ID="46" CompositionName="Title"><ObjectList><MultilingualTextItem ID="47" CompositionName="Items"><AttributeList><Culture>en-US</Culture><Text>Emergency stop</Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText></ObjectList></SW.Blocks.CompileUnit><MultilingualText ID="48" CompositionName="Title"><ObjectList><MultilingualTextItem ID="49" CompositionName="Items"><AttributeList><Culture>en-US</Culture><Text>Main_Safety_RTG1</Text></AttributeList></MultilingualTextItem></ObjectList></MultilingualText></ObjectList>
+  </SW.Blocks.FB>
+</Document>

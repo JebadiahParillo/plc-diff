@@ -6,7 +6,8 @@
       "name": "Config0/Res0",
       "model": null,
       "firmware": null,
-      "safety_signature": null
+      "safety_signature": null,
+      "attributes": {}
     }
   ],
   "blocks": [
@@ -23,7 +24,10 @@
           "initial": null,
           "address": null,
           "comment": null,
-          "attributes": {}
+          "attributes": {},
+          "from_type": null,
+          "value": null,
+          "safety": false
         },
         {
           "scope": "inputVars",
@@ -32,7 +36,10 @@
           "initial": null,
           "address": null,
           "comment": null,
-          "attributes": {}
+          "attributes": {},
+          "from_type": null,
+          "value": null,
+          "safety": false
         },
         {
           "scope": "localVars",
@@ -41,7 +48,10 @@
           "initial": "100",
           "address": null,
           "comment": "Belt speed in percent",
-          "attributes": {}
+          "attributes": {},
+          "from_type": null,
+          "value": null,
+          "safety": false
         },
         {
           "scope": "outputVars",
@@ -50,7 +60,10 @@
           "initial": null,
           "address": null,
           "comment": null,
-          "attributes": {}
+          "attributes": {},
+          "from_type": null,
+          "value": null,
+          "safety": false
         }
       ],
       "body": [
@@ -63,7 +76,9 @@
       ],
       "attributes": {},
       "safety": false,
-      "container": ""
+      "container": "",
+      "member_order": [],
+      "declaration": ""
     },
     {
       "kind": "PRG",
@@ -78,7 +93,10 @@
           "initial": null,
           "address": null,
           "comment": null,
-          "attributes": {}
+          "attributes": {},
+          "from_type": null,
+          "value": null,
+          "safety": false
         }
       ],
       "body": [
@@ -91,7 +109,9 @@
       ],
       "attributes": {},
       "safety": false,
-      "container": ""
+      "container": "",
+      "member_order": [],
+      "declaration": ""
     }
   ],
   "tags": [
@@ -102,7 +122,10 @@
       "initial": null,
       "address": "%IX0.0",
       "comment": null,
-      "attributes": {}
+      "attributes": {},
+      "from_type": null,
+      "value": null,
+      "safety": false
     },
     {
       "scope": "Config0/Res0",
@@ -111,7 +134,10 @@
       "initial": null,
       "address": "%IX0.1",
       "comment": null,
-      "attributes": {}
+      "attributes": {},
+      "from_type": null,
+      "value": null,
+      "safety": false
     }
   ],
   "types": [],
@@ -129,5 +155,6 @@
       "text": "<task interval=\"T#20ms\" name=\"MainTask\" priority=\"1\">\n  <pouInstance name=\"MainInstance\" typeName=\"Main\"/>\n</task>"
     }
   ],
-  "skipped": []
+  "skipped": [],
+  "copies": []
 }

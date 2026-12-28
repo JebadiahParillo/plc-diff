@@ -15,10 +15,10 @@ def read_xml(path: Path, name: str):
         return parse(path).getroot()
     except DefusedXmlException as e:
         raise LoadError(f"{name}: refused unsafe XML ({type(e).__name__})") from e
-    except ParseError:
+    except (ParseError, ValueError, LookupError):  # the last two: an unknown encoding
         return None
 
 
-from plcmodel.adapters import plcopen  # noqa: E402
+from plcmodel.adapters import l5x, plcopen, tia  # noqa: E402
 
-ADAPTERS = [plcopen]
+ADAPTERS = [plcopen, tia, l5x]

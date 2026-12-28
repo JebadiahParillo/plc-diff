@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Diff one sample pair per format and compare with the golden Markdown.
+# Usage: scripts/done-check <command that runs plc-diff...>
+#   scripts/done-check uv run --quiet plc-diff
+#   scripts/done-check docker run --rm -v "$PWD:/w:ro" -w /w plc-diff:pr
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+check() { # fixture folder, sample a, sample b, golden file
+  local out status=0
+  out=$("${plc_diff[@]}" diff "tests/fixtures/$1/$2" "tests/fixtures/$1/$3") || status=$?
+  [[ $status -eq 1 ]] || { echo "$1: expected exit code 1 (changes), got $status"; return 1; }
+  diff <(printf '%s\n' "$out") "tests/golden/$4"
+}
+
+plc_diff=("$@")
+check plcopen sample-a sample-b plcopen-a-b.md
+check plcopen codesys-a codesys-b codesys-a-b.md
+check tia sample-a sample-b tia-a-b.md
+check l5x sample-a sample-b l5x-a-b.md
+echo "done check: ok"

@@ -56,7 +56,14 @@ Content an **Adapter** found but cannot yet place in the model, kept as canonica
 _Avoid_: unknown, other, raw
 
 **Noise**:
-Differences between two **Exports** that are not program changes: element order, GUIDs, UIds, timestamps.
+Differences between two **Exports** that are not program changes: element order, GUIDs, UIds, drawing positions, timestamps.
+
+**Tag value**:
+What a **Tag** held at the moment of the **Export** (Rockwell). Not part of the program: a running **Controller** changes it by itself.
+_Avoid_: initial value, start value (those are program)
+
+**Copy**:
+A type or FB written again inside something that uses it. A change in one is counted with the original's, not listed again.
 
 ## Output
 

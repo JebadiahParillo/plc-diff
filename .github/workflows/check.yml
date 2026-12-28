@@ -16,14 +16,11 @@ jobs:
       - run: scripts/check
 
   image:
-    # Builds the CI image and runs the skeleton's done check inside it.
+    # Builds the CI image and runs the done check inside it.
     # Pushing to ghcr.io waits for a release job and Jeb's OK (docs/architecture.md, Deploy).
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - run: docker build -t plc-diff:pr .
       - name: Done check in the image
-        run: |
-          docker run --rm -v "$PWD/tests:/t:ro" plc-diff:pr \
-            diff /t/fixtures/plcopen/sample-a /t/fixtures/plcopen/sample-b \
-            | diff - tests/golden/plcopen-a-b.md
+        run: scripts/done-check docker run --rm -v "$PWD:/w:ro" -w /w plc-diff:pr
