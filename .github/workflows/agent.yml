@@ -1,0 +1,34 @@
+name: agent
+# Builds tia-export and tests it on Windows, against a stand-in for TIA Portal
+# (GitHub has no TIA). Only when something it depends on changes: Windows
+# minutes count double in a private repo.
+on:
+  pull_request:
+    paths: &paths
+      - "agent/**"
+      - "src/**"
+      - "tests/fixtures/tia/**"
+      - "tests/golden/tia-a-b.md"
+      - "scripts/check-agent"
+      - ".github/workflows/agent.yml"
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+jobs:
+  agent:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: scripts/check-agent
+        shell: bash
+      # Only people with access to this private repo can download it.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tia-export
+          path: agent/tia-export/bin/Release/net48/tia-export.exe
+          if-no-files-found: error

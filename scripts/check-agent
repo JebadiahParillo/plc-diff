@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Build tia-export (the Windows export agent) and test it against a stand-in
+# for TIA Portal. Needs the .NET SDK 8 or later; on Linux and macOS also mono.
+# scripts/check leaves this out; .github/workflows/agent.yml runs it on Windows.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+uv run --quiet pytest -q agent/tests

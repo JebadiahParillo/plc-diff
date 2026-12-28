@@ -25,8 +25,9 @@ One CODESYS team built its own VS Code extension and CI because nothing
 existed (CODESYS Forge, 2026-06-11).
 
 Known gap: TIA archives are binary, so in the MVP someone exports Openness
-XML by hand before the diff can read them. Reading archives directly is the
-Windows export agent (Bet 2, scope 5); turning a folder of old archives into
+XML by hand before the diff can read them. The Windows export agent (Bet 2,
+scope 5; Jeb moved its TIA part ahead of the market test on 2026-12-28) does that
+step; turning a folder of old archives into
 a Git history is the archaeology import (Bet 3, scope 8).
 
 ## Why build it

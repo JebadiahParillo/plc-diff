@@ -12,13 +12,14 @@ ADRs in docs/adr/; words: GLOSSARY.md.
 - Refresh a golden file after an intended output change: rerun that command
   into tests/golden/plcopen-a-b.md and read the diff before committing.
   Same for tia, l5x and codesys (names in scripts/done-check).
+- Windows export agent (agent/, C#): scripts/check-agent (.NET SDK, plus mono off Windows); CI runs it on Windows
 - Done check, one sample pair per format: scripts/done-check uv run --quiet plc-diff
 
 # Rules
 - Write the failing test first. Never delete, skip or weaken a test to make it pass.
 - Show the command you ran and its output before saying something works.
 - Use the simplest approach that passes the test; no unrequested abstractions.
-- Runtime dependencies: stdlib plus defusedxml only. Ask before adding one.
+- Runtime dependencies (the agent too: .NET Framework only): stdlib plus defusedxml only. Ask before adding one.
 
 # Gotchas
 - `plcmodel` must never import `plcdiff` (ADR 0002); tests/test_library_boundary.py fails if it does.
@@ -32,6 +33,9 @@ ADRs in docs/adr/; words: GLOSSARY.md.
   can't show something, raise Unsupported; never guess.
 - A tag's `value` (L5X) is what the controller held, not program; it is listed
   last and not counted. `initial` is program.
+- tia-export calls TIA Openness by name (ADR 0005), so a wrong member name only
+  fails at run time. agent/fake-openness must copy the real API's names; it can't
+  prove how TIA behaves. Never open a user's project itself, only a copy.
 - The container image ships the PyInstaller binary only, never the source.
 
 # Decisions made outside the repo

@@ -15,6 +15,7 @@ hosted and nothing is stored between runs.
 
 ```mermaid
 flowchart LR
+  zap[/"TIA .zap / .ap"/] --> agent["tia-export<br/>on a PC with TIA Portal"] --> exports
   exports[/"Exports in the team's repo<br/>TIA V20 Openness XML · PLCopen XML · L5X"/]
   subgraph lib ["plcmodel (library)"]
     adapters["Adapters<br/>one per format: read files,<br/>drop GUIDs, timestamps, order"]
@@ -35,6 +36,7 @@ flowchart LR
 | Program model (`plcmodel`) | The vendor-neutral types and their canonical form (stable keys, sorted children). Pure data, no I/O beyond the adapters. Importable without anything in `plcdiff` ([ADR 0002](adr/0002-library-and-app-split.md)). |
 | Differ and renderer (`plcdiff.diff`, `plcdiff.render`) | Comparing two models into a change set, and the change set into Markdown. Never looks at XML ([ADR 0003](adr/0003-diff-the-model-not-the-files.md)). |
 | CLI and CI runner (`plcdiff.cli`, `plcdiff.hosts`) | `plc-diff diff <old> <new>` for people; `plc-diff ci` for pipelines: finds changed exports between the PR's base and head, runs the diff, creates or updates one comment. The only part that touches git, the network or tokens. |
+| Export agent (`agent/tia-export`) | Turning a TIA `.zap` or `.ap` into Openness XML on a Windows PC with TIA Portal, plus a report of each PLC and of what TIA would not export. Knows nothing of `plcmodel`; they meet in the files ([ADR 0005](adr/0005-windows-agent-calls-tia-by-name.md)). |
 | Git host (outside) | GitHub REST or GitLab REST, only to list and write the tool's own PR comment. |
 
 ### Main flow (`plc-diff ci`)
@@ -124,6 +126,7 @@ Domain words are in [GLOSSARY.md](../GLOSSARY.md).
 | Differ and renderer | `plcdiff.diff(old: Program, new: Program) -> ChangeSet` and `render(ChangeSet) -> str` | Model pairs to golden Markdown. |
 | CLI | `plc-diff diff <old> <new>` as a subprocess | Fixture pairs to golden output, exit codes. |
 | CI runner and hosts | `plcdiff.hosts.Host` interface with a fake in tests; the real ones get the HTTP transport injected | Create-then-update of the sticky comment against a fake; one manual run on a sample repo per host before a release. |
+| Export agent | `tia-export <project> <folder>` as a subprocess | The real exe against a stand-in for TIA Openness, its output diffed by plc-diff to the same golden file as a hand export (`scripts/check-agent`). Not proof of how TIA behaves: that needs a run on a PC with TIA. |
 | Library boundary | A test that imports `plcmodel` and fails if any `plcdiff` module was loaded | Enforces [ADR 0002](adr/0002-library-and-app-split.md). |
 
 Done check, one command (one sample pair per format against its golden file;
@@ -242,6 +245,20 @@ What each Bet 1 adapter keys on, and what was checked against real files.
 | 13 | Openness block export carries the F-signature | Public exports, V16 to V21 | Not found in any (2026-12-26) | Field is optional (`None`) |
 | 14 | GitLab MR notes: `GET`/`POST .../merge_requests/:iid/notes`, `PUT .../notes/:id`, body up to 1,000,000 characters | [Notes API](https://docs.gitlab.com/api/notes/) | Confirmed 2026-12-26 from the docs, not tried live | No |
 | 15 | `CI_MERGE_REQUEST_DIFF_BASE_SHA`, `CI_MERGE_REQUEST_PROJECT_ID`; source SHA only set in merged results pipelines | [Predefined variables](https://docs.gitlab.com/ci/variables/predefined_variables/) | Confirmed 2026-12-26 | Falls back to `CI_COMMIT_SHA` |
+
+### For the export agent, 2026-12-28
+
+Siemens' manual pages can't be read from a cloud session, so these come from
+published Openness programs. All are to be confirmed by the first run on Jeb's PC.
+
+| Fact | Source | Result |
+| ---- | ------ | ------ |
+| `Projects.Retrieve` / `RetrieveWithUpgrade(FileInfo, DirectoryInfo)` open an archive | [tia-cli](https://github.com/grechdan/tia-cli), used on V20 | Seen in code |
+| V20 has one `Siemens.Engineering.dll`, found under `HKLM\SOFTWARE\Siemens\Automation\Openness`; V21 splits it | tia-cli; Siemens' [NuGet package](https://www.nuget.org/packages/Siemens.Collaboration.Net.TiaPortal.Packages.Openness) build file | Confirmed for V20 |
+| Blocks that aren't compiled can't be exported | [Copia help](https://help.copia.io/knowledge/why-cant-i-render-my-tia-portal-items-with-the-message-this-block-is-inconsistent-and-cannot-be-exported), several programs | Confirmed |
+| Know-how protected blocks: refused, or exported without their logic | Programs refuse them without trying | Open: the agent handles both |
+| TIA asks for access once per exe file, and the user must be in "Siemens TIA Openness" | tia-cli | Seen in code |
+| F-signature: V20 has it per block, not for the whole program | [automation-engineering-workbench](https://github.com/asckye/automation-engineering-workbench) | Not exported yet |
 
 Unconfirmed facts are not defaults; each has a safe fallback above and a
 check in the scope that first needs it.
